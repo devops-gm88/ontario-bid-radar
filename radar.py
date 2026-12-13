@@ -1,0 +1,267 @@
+#!/usr/bin/env python
+"""Ontario Construction Bid Radar command line entry point.
+
+Usage (run from this folder):
+    python radar.py fetch
+    python radar.py digest --days 14 --region halton
+
+Run with the pinned workspace interpreter:
+    python radar.py fetch
+
+Zero paid model calls: classification is keyword scoring in taxonomy.py and
+fetching is plain HTTP against each portal's own public sitemap and bid pages.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+BASE_DIR = Path(__file__).resolve().parent
+if str(BASE_DIR) not in sys.path:
+    sys.path.insert(0, str(BASE_DIR))
+
+import adapters
+import taxonomy
+from store import Store
+
+PORTALS_FILE = BASE_DIR / "portals.json"
+DB_FILE = BASE_DIR / "data" / "bids.db"
+
+REGION_LABELS = {
+    "all": "All regions",
+    "halton": "Halton (Oakville, Burlington, Halton Region)",
+    "peel": "Peel (Mississauga, Brampton)",
+    "hamilton": "Hamilton",
+}
+
+DIGEST_ORDER = list(taxonomy.BUCKETS) + [taxonomy.OTHER]
+
+
+def load_portals(path: Path = PORTALS_FILE) -> list[dict]:
+    data = json.loads(Path(path).read_text())
+    portals = data.get("portals", []) if isinstance(data, dict) else data
+    return [p for p in portals if p.get("enabled", True)]
+
+
+def cmd_fetch(args: argparse.Namespace) -> int:
+    portals = load_portals(Path(args.portals))
+    db_path = Path(args.db)
+    counts = {
+        "portals": 0, "fetched": 0, "new": 0, "changed": 0,
+        "trade": 0, "filtered_trade": 0, "errors": 0,
+    }
+    per_portal: list[dict] = []
+
+    with Store(db_path) as store:
+        run_id = store.start_run()
+        client = adapters.build_client()
+        try:
+            for portal in portals:
+                bids, errors = adapters.fetch_portal(
+                    portal, client=client, delay=args.delay, limit=args.limit
+                )
+                new = changed = trade = filtered = 0
+                for bid in bids:
+                    result = taxonomy.classify(
+                        bid.title, bid.description, bid.categories
+                    )
+                    bid.trade_bucket = result.bucket
+                    bid.matched = result.matched
+                    outcome = store.upsert(bid)
+                    new += int(outcome.created)
+                    changed += int(outcome.changed)
+                    if result.trade:
+                        trade += 1
+                    else:
+                        filtered += 1
+                store.commit()
+                counts["portals"] += 1
+                counts["fetched"] += len(bids)
+                counts["new"] += new
+                counts["changed"] += changed
+                counts["trade"] += trade
+                counts["filtered_trade"] += filtered
+                counts["errors"] += len(errors)
+                per_portal.append(
+                    {
+                        "portal": portal["name"],
+                        "fetched": len(bids),
+                        "new": new,
+                        "changed": changed,
+                        "filtered_trade": filtered,
+                        "errors": len(errors),
+                    }
+                )
+                for message in errors:
+                    print(f"warn: {message}", file=sys.stderr)
+                print(
+                    f"{portal['name']:<14} fetched={len(bids):<3} "
+                    f"new={new:<3} changed={changed:<3} "
+                    f"filtered_trade={filtered:<3} errors={len(errors)}"
+                )
+        finally:
+            client.close()
+        store.finish_run(run_id, counts)
+
+    print(
+        "totals: "
+        f"portals={counts['portals']} fetched={counts['fetched']} "
+        f"new={counts['new']} changed={counts['changed']} "
+        f"trade={counts['trade']} filtered_trade={counts['filtered_trade']} "
+        f"errors={counts['errors']}"
+    )
+    if args.json:
+        print(json.dumps({"totals": counts, "portals": per_portal}, indent=2))
+    return 0
+
+
+def _human_closing(value: str | None) -> str:
+    if not value:
+        return "unknown"
+    try:
+        moment = datetime.strptime(value, "%Y-%m-%dT%H:%M:%SZ").replace(
+            tzinfo=timezone.utc
+        )
+    except ValueError:
+        return value
+    eastern = moment.astimezone(adapters.TORONTO)
+    return eastern.strftime("%a %b %d, %Y %I:%M %p").replace(" 0", " ") + " ET"
+
+
+def _days_left(value: str | None, now: datetime) -> str:
+    if not value:
+        return ""
+    try:
+        moment = datetime.strptime(value, "%Y-%m-%dT%H:%M:%SZ").replace(
+            tzinfo=timezone.utc
+        )
+    except ValueError:
+        return ""
+    delta = moment - now
+    days = delta.days
+    if days <= 0:
+        hours = max(int(delta.total_seconds() // 3600), 0)
+        return "closes today" if hours else "closing now"
+    return f"closes in {days} day" + ("" if days == 1 else "s")
+
+
+def build_digest(rows, days: int, region: str, trade: str, now: datetime) -> str:
+    start = now.astimezone(adapters.TORONTO).strftime("%Y-%m-%d")
+    end = (now + timedelta(days=days)).astimezone(adapters.TORONTO).strftime(
+        "%Y-%m-%d"
+    )
+    trade_label = (
+        "all trades" if trade == "all" else taxonomy.bucket_label(trade)
+    )
+    lines = [
+        "# Ontario Construction Bid Radar",
+        "",
+        f"Window: {start} to {end} ({days} days)",
+        f"Region: {REGION_LABELS.get(region, region)}",
+        f"Trades: {trade_label}",
+        f"Open trade bids in window: {len(rows)}",
+        "",
+    ]
+    if not rows:
+        lines.append("No open trade bids match this window.")
+        return "\n".join(lines) + "\n"
+
+    grouped: dict[str, list] = {}
+    for row in rows:
+        grouped.setdefault(row["trade_bucket"], []).append(row)
+
+    order = [trade] if trade != "all" else DIGEST_ORDER
+    for bucket in order:
+        items = grouped.get(bucket)
+        if not items:
+            continue
+        label = taxonomy.bucket_label(bucket)
+        lines.append(f"## {label} ({len(items)})")
+        lines.append("")
+        for row in items:
+            number = row["bid_number"] or row["bid_id"][:8]
+            lines.append(f"### {row['portal']}: {number}, {row['title']}")
+            lines.append(
+                f"- Closing: {_human_closing(row['closing_at'])} "
+                f"({_days_left(row['closing_at'], now)})"
+            )
+            meta = [f"Status: {row['status']}"]
+            if row["bid_type"]:
+                meta.append(f"Type: {row['bid_type']}")
+            if row["classification"]:
+                meta.append(f"Class: {row['classification']}")
+            lines.append("- " + " | ".join(meta))
+            lines.append(f"- Link: {row['url']}")
+            lines.append("")
+    return "\n".join(lines).rstrip() + "\n"
+
+
+def cmd_digest(args: argparse.Namespace) -> int:
+    now = datetime.now(timezone.utc)
+    with Store(Path(args.db)) as store:
+        rows = store.bids_in_window(
+            days=args.days, region=args.region, bucket=args.trade, now=now
+        )
+    text = build_digest(rows, args.days, args.region, args.trade, now)
+    if args.out:
+        out = Path(args.out)
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(text)
+        print(f"wrote {out} ({len(rows)} bids)")
+    else:
+        print(text, end="")
+    return 0
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="radar.py",
+        description="Public tender watcher for Ontario municipal bids.",
+    )
+    parser.add_argument("--db", default=str(DB_FILE), help="SQLite file path")
+    parser.add_argument(
+        "--portals", default=str(PORTALS_FILE), help="portal config path"
+    )
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    fetch = sub.add_parser("fetch", help="fetch all enabled portals and store bids")
+    fetch.add_argument(
+        "--delay", type=float, default=0.35, help="seconds between page requests"
+    )
+    fetch.add_argument(
+        "--limit", type=int, default=None, help="max bid pages per portal"
+    )
+    fetch.add_argument("--json", action="store_true", help="also print JSON summary")
+    fetch.set_defaults(func=cmd_fetch)
+
+    digest = sub.add_parser("digest", help="render a Markdown digest")
+    digest.add_argument("--days", type=int, default=14, help="closing window in days")
+    digest.add_argument(
+        "--region",
+        default="all",
+        choices=["all", "halton", "peel", "hamilton"],
+        help="region filter",
+    )
+    digest.add_argument(
+        "--trade",
+        default="all",
+        choices=["all", *taxonomy.BUCKETS, taxonomy.OTHER],
+        help="trade bucket filter",
+    )
+    digest.add_argument("--out", default=None, help="write Markdown to this file")
+    digest.set_defaults(func=cmd_digest)
+    return parser
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    return args.func(args)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

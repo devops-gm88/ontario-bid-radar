@@ -1,0 +1,51 @@
+{
+  "version": 1,
+  "verified_on": "2026-12-13",
+  "adapter_notes": {
+    "bidsandtenders_sitemap": "Reads the portal's own /sitemap.xml for public bid page URLs, then parses each /Module/Tenders/en/Tender/Detail/<guid> page. Both routes are allowed by the portal robots.txt. Login, vendor, preview, download and API routes are never requested."
+  },
+  "portals": [
+    {
+      "name": "Oakville",
+      "region": "halton",
+      "url": "https://oakville.bidsandtenders.ca",
+      "adapter": "bidsandtenders_sitemap",
+      "enabled": true
+    },
+    {
+      "name": "Burlington",
+      "region": "halton",
+      "url": "https://burlington.bidsandtenders.ca",
+      "adapter": "bidsandtenders_sitemap",
+      "enabled": true
+    },
+    {
+      "name": "Halton Region",
+      "region": "halton",
+      "url": "https://haltonregion.bidsandtenders.ca",
+      "adapter": "bidsandtenders_sitemap",
+      "enabled": true
+    },
+    {
+      "name": "Mississauga",
+      "region": "peel",
+      "url": "https://mississauga.bidsandtenders.ca",
+      "adapter": "bidsandtenders_sitemap",
+      "enabled": true
+    },
+    {
+      "name": "Brampton",
+      "region": "peel",
+      "url": "https://brampton.bidsandtenders.ca",
+      "adapter": "bidsandtenders_sitemap",
+      "enabled": true
+    },
+    {
+      "name": "Hamilton",
+      "region": "hamilton",
+      "url": "https://hamilton.bidsandtenders.ca",
+      "adapter": "bidsandtenders_sitemap",
+      "enabled": true
+    }
+  ]
+}
