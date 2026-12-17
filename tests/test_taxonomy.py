@@ -36,6 +36,16 @@ def test_title_bucket(title, expected):
     assert taxonomy.classify(title).bucket == expected
 
 
+def test_pumping_station_does_not_force_mechanical_hvac():
+    prequalification = taxonomy.classify(
+        "Request for Pre-Qualification for Halton Hills No. 4 Wastewater "
+        "Pumping Station Category 1: General Contractor"
+    )
+    assert prequalification.bucket == "gc_renovations"
+    cleaning = taxonomy.classify("Stormwater Pumping Station Wet Well Cleaning")
+    assert cleaning.bucket != "mechanical_hvac"
+
+
 def test_empty_input_is_other():
     result = taxonomy.classify("", "", "")
     assert result.bucket == taxonomy.OTHER
@@ -219,3 +229,79 @@ def test_categories_cannot_cancel_a_negative_signal():
     )
     assert result.bucket == taxonomy.OTHER
     assert result.suppressed_by == "supply and delivery"
+
+@pytest.mark.parametrize(
+    "title,expected",
+    [
+        (
+            "Peel Region: Construction Services for Sanitary Sewers and "
+            "Watermains on Coleraine Drive, Emil Kolb Parkway and King Street "
+            "in the Town of Caledon, Projects 24-1190 and 24-2196",
+            "paving_sitework",
+        ),
+        (
+            "Durham Region: Preventative maintenance inspections and repair "
+            "services for boilers and chillers at various facilities in the "
+            "Regional Municipality of Durham",
+            "mechanical_hvac",
+        ),
+        (
+            "York Region: Microsurfacing Various Locations in the City of Vaughan",
+            "paving_sitework",
+        ),
+        (
+            "York Region: Culvert Removal and Replacement at Various Locations "
+            "in the Region of York",
+            "paving_sitework",
+        ),
+        (
+            "Caledon: Supply and Installation of Chain Link Fence",
+            "landscaping_snow",
+        ),
+    ],
+)
+def test_real_ontario_titles_match_construction_trades(title, expected):
+    result = taxonomy.classify(title)
+    assert result.bucket == expected, title
+    assert result.trade is True, title
+
+
+@pytest.mark.parametrize(
+    "title",
+    [
+        "Vaughan: McNaughton Wastewater Municipal Class EA",
+        (
+            "Peel Region: SUBSURFACE UTILITY ENGINEERING (SUE) INVESTIGATION "
+            "FOR WATERMAIN EXTENSION ON LAKESHORE RD E, CITY OF MISSISSAUGA, "
+            "PROJECT 22-1125"
+        ),
+        (
+            "Peel Region: Subsurface Utility Engineering (SUE) Investigation "
+            "for the Flow Central Brampton Program Water and Wastewater State "
+            "Of Good Repair (SOGR), Package B"
+        ),
+        "Halton Region: Pre-Purchase of Diesel Engine Driven Generator Set",
+    ],
+)
+def test_real_consulting_and_prepurchase_titles_stay_non_trade(title):
+    result = taxonomy.classify(title)
+    assert result.bucket == taxonomy.OTHER, title
+    assert result.trade is False, title
+
+
+def test_prepurchase_generator_reports_supply_suppression():
+    result = taxonomy.classify(
+        "Halton Region: Pre-Purchase of Diesel Engine Driven Generator Set"
+    )
+    assert result.suppressed_by == "pre-purchase of"
+    assert result.runner_up == "electrical"
+
+
+def test_sue_investigation_is_filtered_by_non_trade_strong_signal():
+    result = taxonomy.classify(
+        "Peel Region: SUBSURFACE UTILITY ENGINEERING (SUE) INVESTIGATION "
+        "FOR WATERMAIN EXTENSION ON LAKESHORE RD E, CITY OF MISSISSAUGA, "
+        "PROJECT 22-1125"
+    )
+    assert result.bucket == taxonomy.OTHER
+    assert "subsurface utility engineering" in result.matched

@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "verified_on": "2026-12-13",
+  "verified_on": "2026-12-16",
   "adapter_notes": {
     "bidsandtenders_sitemap": "Reads the portal's own /sitemap.xml for public bid page URLs, then parses each /Module/Tenders/en/Tender/Detail/<guid> page. Both routes are allowed by the portal robots.txt. Login, vendor, preview, download and API routes are never requested."
   },
@@ -27,6 +27,20 @@
       "enabled": true
     },
     {
+      "name": "Milton",
+      "region": "halton",
+      "url": "https://milton.bidsandtenders.ca",
+      "adapter": "bidsandtenders_sitemap",
+      "enabled": true
+    },
+    {
+      "name": "Halton Hills",
+      "region": "halton",
+      "url": "https://haltonhills.bidsandtenders.ca",
+      "adapter": "bidsandtenders_sitemap",
+      "enabled": true
+    },
+    {
       "name": "Mississauga",
       "region": "peel",
       "url": "https://mississauga.bidsandtenders.ca",
@@ -41,9 +55,212 @@
       "enabled": true
     },
     {
+      "name": "Peel Region",
+      "region": "peel",
+      "url": "https://peelregion.bidsandtenders.ca",
+      "adapter": "bidsandtenders_sitemap",
+      "enabled": true
+    },
+    {
+      "name": "Caledon",
+      "region": "peel",
+      "url": "https://caledon.bidsandtenders.ca",
+      "adapter": "bidsandtenders_sitemap",
+      "enabled": true
+    },
+    {
       "name": "Hamilton",
       "region": "hamilton",
       "url": "https://hamilton.bidsandtenders.ca",
+      "adapter": "bidsandtenders_sitemap",
+      "enabled": true
+    },
+    {
+      "name": "York Region",
+      "region": "york",
+      "url": "https://york.bidsandtenders.ca",
+      "adapter": "bidsandtenders_sitemap",
+      "enabled": true
+    },
+    {
+      "name": "Vaughan",
+      "region": "york",
+      "url": "https://vaughan.bidsandtenders.ca",
+      "adapter": "bidsandtenders_sitemap",
+      "enabled": true
+    },
+    {
+      "name": "Markham",
+      "region": "york",
+      "url": "https://markham.bidsandtenders.ca",
+      "adapter": "bidsandtenders_sitemap",
+      "enabled": true
+    },
+    {
+      "name": "Richmond Hill",
+      "region": "york",
+      "url": "https://richmondhill.bidsandtenders.ca",
+      "adapter": "bidsandtenders_sitemap",
+      "enabled": true
+    },
+    {
+      "name": "Newmarket",
+      "region": "york",
+      "url": "https://newmarket.bidsandtenders.ca",
+      "adapter": "bidsandtenders_sitemap",
+      "enabled": true
+    },
+    {
+      "name": "Aurora",
+      "region": "york",
+      "url": "https://aurora.bidsandtenders.ca",
+      "adapter": "bidsandtenders_sitemap",
+      "enabled": true
+    },
+    {
+      "name": "Georgina",
+      "region": "york",
+      "url": "https://georgina.bidsandtenders.ca",
+      "adapter": "bidsandtenders_sitemap",
+      "enabled": true
+    },
+    {
+      "name": "Durham Region",
+      "region": "durham",
+      "url": "https://durham.bidsandtenders.ca",
+      "adapter": "bidsandtenders_sitemap",
+      "enabled": true
+    },
+    {
+      "name": "Oshawa",
+      "region": "durham",
+      "url": "https://oshawa.bidsandtenders.ca",
+      "adapter": "bidsandtenders_sitemap",
+      "enabled": true
+    },
+    {
+      "name": "Whitby",
+      "region": "durham",
+      "url": "https://whitby.bidsandtenders.ca",
+      "adapter": "bidsandtenders_sitemap",
+      "enabled": true
+    },
+    {
+      "name": "Ajax",
+      "region": "durham",
+      "url": "https://ajax.bidsandtenders.ca",
+      "adapter": "bidsandtenders_sitemap",
+      "enabled": true
+    },
+    {
+      "name": "Pickering",
+      "region": "durham",
+      "url": "https://pickering.bidsandtenders.ca",
+      "adapter": "bidsandtenders_sitemap",
+      "enabled": true
+    },
+    {
+      "name": "Clarington",
+      "region": "durham",
+      "url": "https://clarington.bidsandtenders.ca",
+      "adapter": "bidsandtenders_sitemap",
+      "enabled": true
+    },
+    {
+      "name": "Guelph",
+      "region": "waterloo_wellington",
+      "url": "https://guelph.bidsandtenders.ca",
+      "adapter": "bidsandtenders_sitemap",
+      "enabled": true
+    },
+    {
+      "name": "Region of Waterloo",
+      "region": "waterloo_wellington",
+      "url": "https://regionofwaterloo.bidsandtenders.ca",
+      "adapter": "bidsandtenders_sitemap",
+      "enabled": true
+    },
+    {
+      "name": "Kitchener",
+      "region": "waterloo_wellington",
+      "url": "https://kitchener.bidsandtenders.ca",
+      "adapter": "bidsandtenders_sitemap",
+      "enabled": true
+    },
+    {
+      "name": "Waterloo",
+      "region": "waterloo_wellington",
+      "url": "https://waterloo.bidsandtenders.ca",
+      "adapter": "bidsandtenders_sitemap",
+      "enabled": true
+    },
+    {
+      "name": "Niagara Region",
+      "region": "niagara",
+      "url": "https://niagararegion.bidsandtenders.ca",
+      "adapter": "bidsandtenders_sitemap",
+      "enabled": true
+    },
+    {
+      "name": "St. Catharines",
+      "region": "niagara",
+      "url": "https://stcatharines.bidsandtenders.ca",
+      "adapter": "bidsandtenders_sitemap",
+      "enabled": true
+    },
+    {
+      "name": "Niagara Falls",
+      "region": "niagara",
+      "url": "https://niagarafalls.bidsandtenders.ca",
+      "adapter": "bidsandtenders_sitemap",
+      "enabled": true
+    },
+    {
+      "name": "Welland",
+      "region": "niagara",
+      "url": "https://welland.bidsandtenders.ca",
+      "adapter": "bidsandtenders_sitemap",
+      "enabled": true
+    },
+    {
+      "name": "Barrie",
+      "region": "simcoe",
+      "url": "https://barrie.bidsandtenders.ca",
+      "adapter": "bidsandtenders_sitemap",
+      "enabled": true
+    },
+    {
+      "name": "Innisfil",
+      "region": "simcoe",
+      "url": "https://innisfil.bidsandtenders.ca",
+      "adapter": "bidsandtenders_sitemap",
+      "enabled": true
+    },
+    {
+      "name": "London",
+      "region": "other_ontario",
+      "url": "https://london.bidsandtenders.ca",
+      "adapter": "bidsandtenders_sitemap",
+      "enabled": true
+    },
+    {
+      "name": "Brantford",
+      "region": "other_ontario",
+      "url": "https://brantford.bidsandtenders.ca",
+      "adapter": "bidsandtenders_sitemap",
+      "enabled": true
+    },
+    {
+      "name": "Greater Sudbury",
+      "region": "other_ontario",
+      "url": "https://greatersudbury.bidsandtenders.ca",
+      "adapter": "bidsandtenders_sitemap",
+      "enabled": true
+    },
+    {
+      "name": "Thunder Bay",
+      "region": "other_ontario",
+      "url": "https://thunderbay.bidsandtenders.ca",
       "adapter": "bidsandtenders_sitemap",
       "enabled": true
     }

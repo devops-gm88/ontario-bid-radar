@@ -60,6 +60,7 @@ CREATE TABLE IF NOT EXISTS runs (
 );
 
 CREATE INDEX IF NOT EXISTS idx_bids_closing ON bids (closing_at);
+CREATE INDEX IF NOT EXISTS idx_bids_region_closing ON bids (region, closing_at);
 CREATE INDEX IF NOT EXISTS idx_bids_bucket ON bids (trade_bucket);
 CREATE INDEX IF NOT EXISTS idx_changes_bid ON changes (portal, bid_id);
 """
@@ -204,6 +205,33 @@ class Store:
         now = now or datetime.now(timezone.utc)
         start = now.strftime("%Y-%m-%dT%H:%M:%SZ")
         end = (now + timedelta(days=days)).strftime("%Y-%m-%dT%H:%M:%SZ")
+        sql = (
+            "SELECT * FROM bids WHERE lower(status) LIKE 'open%' "
+            "AND closing_at IS NOT NULL AND closing_at >= ? AND closing_at <= ? "
+        )
+        params: list[str] = [start, end]
+        if region and region != "all":
+            sql += "AND region = ? "
+            params.append(region)
+        if bucket and bucket != "all":
+            sql += "AND trade_bucket = ? "
+            params.append(bucket)
+        else:
+            sql += "AND trade_bucket != 'other_non_trade' "
+        sql += "ORDER BY closing_at ASC, portal ASC, title ASC"
+        return list(self.conn.execute(sql, params))
+
+    def open_bids_baseline(
+        self,
+        min_days: int = 3,
+        max_days: int = 60,
+        region: str = "all",
+        bucket: str = "all",
+        now: datetime | None = None,
+    ) -> list[sqlite3.Row]:
+        now = now or datetime.now(timezone.utc)
+        start = (now + timedelta(days=min_days)).strftime("%Y-%m-%dT%H:%M:%SZ")
+        end = (now + timedelta(days=max_days)).strftime("%Y-%m-%dT%H:%M:%SZ")
         sql = (
             "SELECT * FROM bids WHERE lower(status) LIKE 'open%' "
             "AND closing_at IS NOT NULL AND closing_at >= ? AND closing_at <= ? "

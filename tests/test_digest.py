@@ -83,7 +83,47 @@ def test_digest_region_filter(tmp_path):
     text = radar.build_digest(rows, 14, "peel", "all", NOW)
     assert "RFQ-35-2026" not in text
     assert "RFP2026-400" in text
-    assert "Peel (Mississauga, Brampton)" in text
+    assert "Peel (Mississauga, Brampton, Peel Region, Caledon)" in text
+
+
+def test_region_labels_cover_all_nine_regions_and_all():
+    regions = {
+        "all", "halton", "peel", "hamilton", "york", "durham",
+        "waterloo_wellington", "niagara", "simcoe", "other_ontario",
+    }
+    assert set(radar.REGION_LABELS) == regions
+    parser = radar.build_parser()
+    digest = next(
+        action for action in parser._actions
+        if getattr(action, "dest", None) == "command"
+    )
+    digest_parser = digest.choices["digest"]
+    region_action = next(
+        action for action in digest_parser._actions
+        if action.dest == "region"
+    )
+    assert region_action.choices == list(radar.REGION_LABELS)
+
+
+def test_digest_cli_accepts_every_region(tmp_path, capsys):
+    db = tmp_path / "bids.db"
+    for region, label in radar.REGION_LABELS.items():
+        assert radar.main(
+            ["--db", str(db), "digest", "--region", region]
+        ) == 0
+        assert f"Region: {label}" in capsys.readouterr().out
+    with pytest.raises(SystemExit):
+        radar.main(["--db", str(db), "digest", "--region", "unknown"])
+
+
+def test_fetch_workers_cli_bounds():
+    parser = radar.build_parser()
+    assert parser.parse_args(["fetch"]).workers == 4
+    assert parser.parse_args(["fetch", "--workers", "1"]).workers == 1
+    assert parser.parse_args(["fetch", "--workers", "8"]).workers == 8
+    for value in ("0", "9"):
+        with pytest.raises(SystemExit):
+            parser.parse_args(["fetch", "--workers", value])
 
 
 def test_digest_trade_filter_and_empty_state(tmp_path):
@@ -104,7 +144,16 @@ def test_digest_window_excludes_far_closings(tmp_path):
     assert rows == []
 
 
-def test_digest_cli_writes_file(tmp_path, capsys):
+class _FixedDatetime(datetime):
+    @classmethod
+    def now(cls, tz=None):
+        if tz is None:
+            return NOW.replace(tzinfo=None)
+        return NOW.astimezone(tz)
+
+
+def test_digest_cli_writes_file(tmp_path, capsys, monkeypatch):
+    monkeypatch.setattr(radar, "datetime", _FixedDatetime)
     db = tmp_path / "bids.db"
     seed(db)
     out = tmp_path / "digest.md"

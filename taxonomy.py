@@ -31,8 +31,10 @@ the declaration order of BUCKETS.
 
 Two negative signals suppress an otherwise winning trade:
 
-    supply only        "supply of", "supply and delivery", "supply only"
-    study only         "management strategy", "feasibility study"
+    supply only        "supply of", "supply and delivery", "supply only",
+                       "pre-purchase of"
+    study only         "management strategy", "feasibility study",
+                       "environmental assessment", "class ea"
 
 A pure goods tender or a pure strategy, plan or study does not become trade work
 just because a material or asset word appears in its title. Both signals are
@@ -79,38 +81,53 @@ STRONG: dict[str, tuple[str, ...]] = {
         "slurry seal", "crack sealing", "pothole", "mill and overlay",
         "cold mix", "hot mix", "storm sewer", "sanitary sewer", "watermain",
         "water main", "road reconstruction", "road rehabilitation",
-        "site servicing",
+        "site servicing", "sanitary sewers", "storm sewers", "trunk sewer",
+        "watermains", "water mains", "microsurfacing", "culvert replacement",
+        "culvert rehabilitation", "culvert removal", "bridge rehabilitation",
+        "pumping station upgrades", "pumping station construction",
+        "road widening", "reconstruction and widening",
+        "streetscaping construction",
     ),
     "concrete_masonry": (
         "concrete", "masonry", "precast", "shotcrete", "epoxy injection",
         "tuckpoint", "concrete repair", "concrete slab", "curb ramp",
-        "masonry repair",
+        "masonry repair", "retaining wall", "retaining walls",
+        "parking garage repair", "parking garage repairs", "garage repairs",
+        "bridge deck",
     ),
     "mechanical_hvac": (
         "hvac", "heating", "ventilation", "air conditioning", "boiler", "chiller",
         "furnace", "plumbing", "ductwork", "refrigeration", "sprinkler system",
-        "fire sprinkler", "building automation", "heat pump",
+        "fire sprinkler", "building automation", "heat pump", "boilers",
+        "chillers", "exhaust fan", "exhaust fans", "gas detection", "fan coil",
     ),
     "electrical": (
         "electrical", "luminaire", "transformer", "switchgear", "generator",
         "uninterruptible", "ups replacement", "panelboard", "fire alarm",
-        "photovoltaic", "substation", "meter pedestal",
+        "photovoltaic", "substation", "meter pedestal", "traffic signals",
+        "street lighting", "advanced lighting", "fire and life safety",
+        "communication cabling", "scada upgrades",
     ),
     "roofing_envelope": (
         "roof", "roofing", "re roof", "shingle", "membrane", "waterproofing",
         "building envelope", "glazing", "curtain wall", "eavestrough",
+        "deep energy retrofit",
     ),
     "landscaping_snow": (
         "landscaping", "landscape", "snow removal", "snow clearing",
         "winter maintenance", "salting", "de icing", "deicing", "de-icing",
-        "turf", "grass cutting",
+        "turf", "grass cutting", "chain link fence", "fencing installation",
+        "tree pruning", "forestry services",
     ),
     "janitorial_facilities": (
         "janitorial", "custodial",
     ),
     "gc_renovations": (
         "construction management", "general contractor", "general contracting",
-        "design build", "design-build",
+        "design build", "design-build", "construction manager at risk", "cmar",
+        "interior renovations", "interior renovation", "pre-qualification of general contractors",
+        "fire station", "facility construction", "washroom structure",
+        "carpet flooring replacement",
     ),
     OTHER: (
         "information technology", "software", "cloud", "cybersecurity", "network",
@@ -128,6 +145,9 @@ STRONG: dict[str, tuple[str, ...]] = {
         "food services", "vending", "workwear", "apparel", "promotional",
         "brokerage", "training services", "assessment services",
         "guard services", "security guard", "security services",
+        "environmental assessment", "class ea", "subsurface utility engineering",
+        "owner's advisor", "owners advisor",
+        "contract administration and site inspection",
     ),
 }
 
@@ -136,16 +156,16 @@ WEAK: dict[str, tuple[str, ...]] = {
         "curb", "curbing", "sidewalk", "granular", "excavation", "earthworks",
         "grading", "drainage", "culvert", "line painting", "pavement marking",
         "trail construction", "hardscape", "aggregate", "roadway", "median",
-        "boulevard", "road widening", "sod restoration",
+        "boulevard", "sod restoration",
     ),
     "concrete_masonry": (
         "brick", "block wall", "mortar", "rebar", "formwork", "cast in place",
         "foundation repair", "plinth", "stonework", "caulking", "grout",
-        "retaining wall", "structural repair", "steps and railing",
+        "structural repair", "steps and railing",
     ),
     "mechanical_hvac": (
         "mechanical", "compressor", "steam", "radiant", "pump replacement",
-        "fan coil", "make up air", "building automation system", "backflow",
+        "make up air", "building automation system", "backflow",
         "dehumidification", "cooling tower", "plumbing fixture", "gas fitting",
         "water heater", "duct cleaning", "hoist",
     ),
@@ -192,6 +212,9 @@ SUPPLY_ONLY: tuple[str, ...] = (
     "supply & delivery",
     "supply only",
     "supply and deliver",
+    "pre-purchase of",
+    "pre purchase of",
+    "prepurchase of",
 )
 
 # Strategy, planning and study wording.
@@ -200,6 +223,15 @@ STUDY_ONLY: tuple[str, ...] = (
     "feasibility study",
     "feasibility assessment",
     "strategic plan",
+    "environmental assessment",
+    "class ea",
+    "conceptual design",
+    "subsurface utility engineering",
+    "sue investigation",
+    "condition assessment",
+    "condition assessments",
+    "master plan",
+    "notice of planned procurements",
 )
 
 # Work delivery wording that cancels a negative signal. Replacement and

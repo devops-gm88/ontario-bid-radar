@@ -17,6 +17,8 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+import threading
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -33,9 +35,27 @@ DB_FILE = BASE_DIR / "data" / "bids.db"
 
 REGION_LABELS = {
     "all": "All regions",
-    "halton": "Halton (Oakville, Burlington, Halton Region)",
-    "peel": "Peel (Mississauga, Brampton)",
+    "halton": (
+        "Halton (Oakville, Burlington, Halton Region, Milton, Halton Hills)"
+    ),
+    "peel": "Peel (Mississauga, Brampton, Peel Region, Caledon)",
     "hamilton": "Hamilton",
+    "york": (
+        "York (York Region, Vaughan, Markham, Richmond Hill, Newmarket,"
+        " Aurora, Georgina)"
+    ),
+    "durham": (
+        "Durham (Durham Region, Oshawa, Whitby, Ajax, Pickering, Clarington)"
+    ),
+    "waterloo_wellington": (
+        "Waterloo and Wellington (Guelph, Region of Waterloo, Kitchener,"
+        " Waterloo)"
+    ),
+    "niagara": "Niagara (Niagara Region, St. Catharines, Niagara Falls, Welland)",
+    "simcoe": "Simcoe (Barrie, Innisfil)",
+    "other_ontario": (
+        "Other Ontario (London, Brantford, Greater Sudbury, Thunder Bay)"
+    ),
 }
 
 DIGEST_ORDER = list(taxonomy.BUCKETS) + [taxonomy.OTHER]
@@ -47,64 +67,103 @@ def load_portals(path: Path = PORTALS_FILE) -> list[dict]:
     return [p for p in portals if p.get("enabled", True)]
 
 
+def _worker_count(value: str) -> int:
+    try:
+        number = int(value)
+    except ValueError:
+        raise argparse.ArgumentTypeError("workers must be an integer from 1 to 8")
+    if not 1 <= number <= 8:
+        raise argparse.ArgumentTypeError("workers must be between 1 and 8")
+    return number
+
+
 def cmd_fetch(args: argparse.Namespace) -> int:
     portals = load_portals(Path(args.portals))
+    workers = args.workers
     db_path = Path(args.db)
     counts = {
         "portals": 0, "fetched": 0, "new": 0, "changed": 0,
         "trade": 0, "filtered_trade": 0, "errors": 0,
     }
     per_portal: list[dict] = []
+    thread_state = threading.local()
+    clients = []
+    clients_lock = threading.Lock()
+
+    def thread_client():
+        client = getattr(thread_state, "client", None)
+        if client is None:
+            client = adapters.build_client()
+            thread_state.client = client
+            with clients_lock:
+                clients.append(client)
+        return client
+
+    def fetch_one(portal):
+        try:
+            bids, errors = adapters.fetch_portal(
+                portal, client=thread_client(), delay=args.delay, limit=args.limit
+            )
+            return portal, bids, errors
+        except Exception as exc:
+            return portal, [], [
+                f"{portal['name']}: fetch failed: {type(exc).__name__}: {exc}"
+            ]
 
     with Store(db_path) as store:
         run_id = store.start_run()
-        client = adapters.build_client()
         try:
-            for portal in portals:
-                bids, errors = adapters.fetch_portal(
-                    portal, client=client, delay=args.delay, limit=args.limit
-                )
-                new = changed = trade = filtered = 0
-                for bid in bids:
-                    result = taxonomy.classify(
-                        bid.title, bid.description, bid.categories
+            with ThreadPoolExecutor(max_workers=workers) as executor:
+                futures = [
+                    executor.submit(fetch_one, portal) for portal in portals
+                ]
+                for future in as_completed(futures):
+                    portal, bids, errors = future.result()
+                    new = changed = trade = filtered = 0
+                    for bid in bids:
+                        result = taxonomy.classify(
+                            bid.title, bid.description, bid.categories
+                        )
+                        bid.trade_bucket = result.bucket
+                        bid.matched = result.matched
+                        outcome = store.upsert(bid)
+                        new += int(outcome.created)
+                        changed += int(outcome.changed)
+                        if result.trade:
+                            trade += 1
+                        else:
+                            filtered += 1
+                    store.commit()
+                    counts["portals"] += 1
+                    counts["fetched"] += len(bids)
+                    counts["new"] += new
+                    counts["changed"] += changed
+                    counts["trade"] += trade
+                    counts["filtered_trade"] += filtered
+                    counts["errors"] += len(errors)
+                    per_portal.append(
+                        {
+                            "portal": portal["name"],
+                            "fetched": len(bids),
+                            "new": new,
+                            "changed": changed,
+                            "filtered_trade": filtered,
+                            "errors": len(errors),
+                        }
                     )
-                    bid.trade_bucket = result.bucket
-                    bid.matched = result.matched
-                    outcome = store.upsert(bid)
-                    new += int(outcome.created)
-                    changed += int(outcome.changed)
-                    if result.trade:
-                        trade += 1
-                    else:
-                        filtered += 1
-                store.commit()
-                counts["portals"] += 1
-                counts["fetched"] += len(bids)
-                counts["new"] += new
-                counts["changed"] += changed
-                counts["trade"] += trade
-                counts["filtered_trade"] += filtered
-                counts["errors"] += len(errors)
-                per_portal.append(
-                    {
-                        "portal": portal["name"],
-                        "fetched": len(bids),
-                        "new": new,
-                        "changed": changed,
-                        "filtered_trade": filtered,
-                        "errors": len(errors),
-                    }
-                )
-                for message in errors:
-                    print(f"warn: {message}", file=sys.stderr)
-                print(
-                    f"{portal['name']:<14} fetched={len(bids):<3} "
-                    f"new={new:<3} changed={changed:<3} "
-                    f"filtered_trade={filtered:<3} errors={len(errors)}"
-                )
+                    for message in errors:
+                        print(f"warn: {message}", file=sys.stderr)
+                    print(
+                        f"{portal['name']:<14} fetched={len(bids):<3} "
+                        f"new={new:<3} changed={changed:<3} "
+                        f"filtered_trade={filtered:<3} errors={len(errors)}"
+                    )
         finally:
-            client.close()
+            for client in clients:
+                try:
+                    client.close()
+                except Exception:
+                    pass
         store.finish_run(run_id, counts)
 
     print(
@@ -233,6 +292,12 @@ def build_parser() -> argparse.ArgumentParser:
         "--delay", type=float, default=0.35, help="seconds between page requests"
     )
     fetch.add_argument(
+        "--workers",
+        type=_worker_count,
+        default=4,
+        help="parallel portal workers, from 1 to 8 (default 4)",
+    )
+    fetch.add_argument(
         "--limit", type=int, default=None, help="max bid pages per portal"
     )
     fetch.add_argument("--json", action="store_true", help="also print JSON summary")
@@ -243,7 +308,7 @@ def build_parser() -> argparse.ArgumentParser:
     digest.add_argument(
         "--region",
         default="all",
-        choices=["all", "halton", "peel", "hamilton"],
+        choices=list(REGION_LABELS),
         help="region filter",
     )
     digest.add_argument(

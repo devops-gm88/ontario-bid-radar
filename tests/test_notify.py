@@ -13,6 +13,19 @@ from store import Store
 NOW = datetime(2026, 12, 13, 15, tzinfo=timezone.utc)
 
 
+class _FixedDatetime(datetime):
+    @classmethod
+    def now(cls, tz=None):
+        if tz is None:
+            return NOW.replace(tzinfo=None)
+        return NOW.astimezone(tz)
+
+
+@pytest.fixture(autouse=True)
+def fixed_notify_clock(monkeypatch):
+    monkeypatch.setattr(notify, "datetime", _FixedDatetime)
+
+
 def _bid(**overrides) -> Bid:
     data = dict(
         portal="Oakville",

@@ -1,6 +1,6 @@
 """Storage tests: duplicate suppression, closing date change, status change."""
 
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 import pytest
 
@@ -118,6 +118,55 @@ def test_window_query_filters_by_days_and_region(store):
     assert store.bids_in_window(days=30, region="peel", bucket="all", now=now)
     assert len(store.bids_in_window(days=14, region="all", bucket="mechanical_hvac", now=now)) == 1
     assert store.bids_in_window(days=14, region="all", bucket="paving_sitework", now=now) == []
+
+
+def test_region_closing_index_exists(store):
+    names = {
+        row["name"]
+        for row in store.conn.execute("PRAGMA index_list(bids)").fetchall()
+    }
+    assert "idx_bids_region_closing" in names
+
+
+def test_open_bids_baseline_filters_past_and_window(store):
+    now = datetime(2026, 12, 13, tzinfo=timezone.utc)
+
+    def stamp(days: int) -> str:
+        moment = now + timedelta(days=days)
+        return moment.strftime("%Y-%m-%dT%H:%M:%SZ")
+
+    rows = [
+        ("past", stamp(-1), "Open", "paving_sitework", "halton"),
+        ("too-soon", stamp(1), "Open", "paving_sitework", "halton"),
+        ("in-window", stamp(10), "Open", "paving_sitework", "halton"),
+        ("too-far", stamp(90), "Open", "paving_sitework", "halton"),
+        ("closed", stamp(10), "Closed", "paving_sitework", "halton"),
+        ("non-trade", stamp(10), "Open", "other_non_trade", "halton"),
+        ("other-region", stamp(10), "Open", "paving_sitework", "peel"),
+    ]
+    for bid_id, closing_at, status, bucket, region in rows:
+        store.upsert(
+            make_bid(
+                bid_id=bid_id,
+                bid_number=bid_id.upper(),
+                closing_at=closing_at,
+                status=status,
+                trade_bucket=bucket,
+                region=region,
+            ),
+            now="2026-12-13T00:00:00Z",
+        )
+    baseline = store.open_bids_baseline(now=now)
+    assert [row["bid_id"] for row in baseline] == ["in-window", "other-region"]
+    assert [row["bid_id"] for row in store.open_bids_baseline(
+        min_days=0, max_days=3, now=now
+    )] == ["too-soon"]
+    assert [row["bid_id"] for row in store.open_bids_baseline(
+        region="peel", now=now
+    )] == ["other-region"]
+    assert [row["bid_id"] for row in store.open_bids_baseline(
+        bucket="other_non_trade", now=now
+    )] == ["non-trade"]
 
 
 def test_runs_table_records_totals(store):
