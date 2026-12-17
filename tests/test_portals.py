@@ -6,6 +6,10 @@ from pathlib import Path
 import radar
 
 PORTALS = Path(__file__).parent.parent / "portals.json"
+CANADABUYS_URL = (
+    "https://canadabuys.canada.ca/opendata/pub/"
+    "openTenderNotice-ouvertAvisAppelOffres.csv"
+)
 
 EXPECTED = {
     "halton": {
@@ -63,6 +67,9 @@ EXPECTED = {
         "Greater Sudbury": "greatersudbury",
         "Thunder Bay": "thunderbay",
     },
+    "ontario_federal": {
+        "CanadaBuys": CANADABUYS_URL,
+    },
 }
 
 
@@ -74,20 +81,42 @@ def test_portals_schema_and_region_keys():
     data = load()
     assert data["version"] == 1
     assert data["verified_on"] == "2026-12-16"
-    assert set(data["adapter_notes"]) == {"bidsandtenders_sitemap"}
+    assert set(data["adapter_notes"]) == {
+        "bidsandtenders_sitemap", "canadabuys_csv"
+    }
     portals = data["portals"]
-    assert len(portals) == 37
+    assert len(portals) == 38
     assert {portal["region"] for portal in portals} == set(EXPECTED)
     assert set(radar.REGION_LABELS) == set(EXPECTED) | {"all"}
     for portal in portals:
-        assert set(portal) == {
+        base_keys = {
             "name", "region", "url", "adapter", "enabled"
         }
+        if portal["name"] == "CanadaBuys":
+            assert set(portal) == base_keys | {"filters"}
+            assert portal["region"] == "ontario_federal"
+            assert portal["adapter"] == "canadabuys_csv"
+            assert portal["url"] == CANADABUYS_URL
+            filters = portal["filters"]
+            assert filters["region_contains"] == "Ontario"
+            assert filters["categories"] == ["CNST", "Construction"]
+            for city in ("Ottawa", "Kingston", "London", "Toronto"):
+                assert city in filters["ontario_cities"]
+            assert filters["ncr_region_contains"] == [
+                "National Capital Region (NCR)"
+            ]
+            assert "Ottawa" in filters["ncr_text_contains"]
+            assert "Gatineau" in filters["ncr_exclude_contains"]
+            assert "Yukon" in filters["out_of_province_contains"]
+            assert "Ontario Region" in filters["blank_region_entity_contains"]
+            assert "CFB Kingston" in filters["blank_region_title_contains"]
+        else:
+            assert set(portal) == base_keys
+            assert portal["adapter"] == "bidsandtenders_sitemap"
+            assert portal["url"].startswith("https://")
+            assert portal["url"].endswith(".bidsandtenders.ca")
         assert isinstance(portal["name"], str) and portal["name"]
-        assert portal["adapter"] == "bidsandtenders_sitemap"
         assert portal["enabled"] is True
-        assert portal["url"].startswith("https://")
-        assert portal["url"].endswith(".bidsandtenders.ca")
     names = [portal["name"] for portal in portals]
     urls = [portal["url"] for portal in portals]
     assert len(names) == len(set(names))
@@ -100,7 +129,8 @@ def test_portals_exact_names_and_urls():
         (portal["region"], portal["name"]): portal["url"] for portal in portals
     }
     expected = {
-        (region, name): f"https://{slug}.bidsandtenders.ca"
+        (region, name): slug if slug.startswith("https://")
+        else f"https://{slug}.bidsandtenders.ca"
         for region, entries in EXPECTED.items()
         for name, slug in entries.items()
     }

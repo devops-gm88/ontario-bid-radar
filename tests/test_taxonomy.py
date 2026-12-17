@@ -305,3 +305,55 @@ def test_sue_investigation_is_filtered_by_non_trade_strong_signal():
     )
     assert result.bucket == taxonomy.OTHER
     assert "subsurface utility engineering" in result.matched
+
+
+@pytest.mark.parametrize(
+    "title,expected",
+    [
+        (
+            "Jordan Research Farm Building 30 Retrofit",
+            "gc_renovations",
+        ),
+        (
+            "Westlake Hall Sanitary and Stormwater Drains Replacement",
+            "paving_sitework",
+        ),
+        ("Office Fit-up - Phase II", "gc_renovations"),
+    ],
+)
+def test_federal_construction_titles_classify_into_trades(title, expected):
+    result = taxonomy.classify(title)
+    assert result.bucket == expected, title
+    assert result.trade is True, title
+
+
+def test_safety_repairs_meaford_uses_concrete_deck_and_parapet():
+    result = taxonomy.classify(
+        "Safety Repairs - Meaford, ON",
+        "Removal and replacement of designated areas of the existing "
+        "concrete deck and Parapet on the east wharf.",
+    )
+    assert result.bucket == "concrete_masonry"
+    assert result.trade is True
+
+
+def test_research_facility_name_does_not_penalize_work_title():
+    result = taxonomy.classify(
+        "Jordan Research Farm Building 30 Retrofit"
+    )
+    assert result.bucket == "gc_renovations"
+    assert "research" not in result.matched
+
+
+@pytest.mark.parametrize(
+    "title",
+    [
+        "Research Study",
+        "Research",
+        "Jordan Research Farm Feasibility Study",
+    ],
+)
+def test_pure_research_stays_other_non_trade(title):
+    result = taxonomy.classify(title)
+    assert result.bucket == taxonomy.OTHER, title
+    assert result.trade is False, title

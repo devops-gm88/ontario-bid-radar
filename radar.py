@@ -56,6 +56,7 @@ REGION_LABELS = {
     "other_ontario": (
         "Other Ontario (London, Brantford, Greater Sudbury, Thunder Bay)"
     ),
+    "ontario_federal": "Federal (CanadaBuys Ontario)",
 }
 
 DIGEST_ORDER = list(taxonomy.BUCKETS) + [taxonomy.OTHER]

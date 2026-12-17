@@ -2,7 +2,8 @@
   "version": 1,
   "verified_on": "2026-12-16",
   "adapter_notes": {
-    "bidsandtenders_sitemap": "Reads the portal's own /sitemap.xml for public bid page URLs, then parses each /Module/Tenders/en/Tender/Detail/<guid> page. Both routes are allowed by the portal robots.txt. Login, vendor, preview, download and API routes are never requested."
+    "bidsandtenders_sitemap": "Reads the portal's own /sitemap.xml for public bid page URLs, then parses each /Module/Tenders/en/Tender/Detail/<guid> page. Both routes are allowed by the portal robots.txt. Login, vendor, preview, download and API routes are never requested.",
+    "canadabuys_csv": "Reads the public Government of Canada Open Data bulk CSV for open tender notices, published under the Open Government Licence. The feed refreshes daily from 7:00 to 8:30 AM ET. One request per run; zero HTML scraping and zero per-row network requests."
   },
   "portals": [
     {
@@ -263,6 +264,92 @@
       "url": "https://thunderbay.bidsandtenders.ca",
       "adapter": "bidsandtenders_sitemap",
       "enabled": true
+    },
+    {
+      "name": "CanadaBuys",
+      "region": "ontario_federal",
+      "url": "https://canadabuys.canada.ca/opendata/pub/openTenderNotice-ouvertAvisAppelOffres.csv",
+      "adapter": "canadabuys_csv",
+      "enabled": true,
+      "filters": {
+        "region_contains": "Ontario",
+        "categories": [
+          "CNST",
+          "Construction"
+        ],
+        "ontario_cities": [
+          "Ottawa",
+          "Kingston",
+          "London",
+          "Toronto",
+          "Hamilton",
+          "Mississauga",
+          "Brampton",
+          "Oakville",
+          "Burlington",
+          "Kitchener",
+          "Waterloo",
+          "Guelph",
+          "Barrie",
+          "Oshawa",
+          "Windsor",
+          "Sudbury",
+          "Thunder Bay",
+          "Peterborough"
+        ],
+        "ncr_region_contains": [
+          "National Capital Region (NCR)"
+        ],
+        "ncr_text_contains": [
+          "Ottawa",
+          ", ON",
+          "Ontario"
+        ],
+        "ncr_exclude_contains": [
+          "Yukon",
+          "Nunavut",
+          "NWT",
+          "Yellowknife",
+          "Whitehorse",
+          "Northern Canada",
+          "Quebec",
+          "Alberta",
+          "British Columbia",
+          "Nova Scotia",
+          "New Brunswick",
+          "Manitoba",
+          "Saskatchewan",
+          "Gatineau"
+        ],
+        "out_of_province_contains": [
+          "Yukon",
+          "Nunavut",
+          "NWT",
+          "Yellowknife",
+          "Whitehorse",
+          "Northern Canada",
+          "Quebec",
+          "Alberta",
+          "British Columbia",
+          "Nova Scotia",
+          "New Brunswick",
+          "Manitoba",
+          "Saskatchewan"
+        ],
+        "blank_region_entity_contains": [
+          "Ontario Region"
+        ],
+        "blank_region_title_contains": [
+          "Ontario",
+          ", ON",
+          "CFB Kingston",
+          "CFB Borden",
+          "CFB Petawawa",
+          "8 Wing Trenton",
+          "ASU Toronto",
+          "22 Wing North Bay"
+        ]
+      }
     }
   ]
 }

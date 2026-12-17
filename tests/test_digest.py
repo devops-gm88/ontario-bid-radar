@@ -86,10 +86,11 @@ def test_digest_region_filter(tmp_path):
     assert "Peel (Mississauga, Brampton, Peel Region, Caledon)" in text
 
 
-def test_region_labels_cover_all_nine_regions_and_all():
+def test_region_labels_cover_all_ten_regions_and_all():
     regions = {
         "all", "halton", "peel", "hamilton", "york", "durham",
         "waterloo_wellington", "niagara", "simcoe", "other_ontario",
+        "ontario_federal",
     }
     assert set(radar.REGION_LABELS) == regions
     parser = radar.build_parser()

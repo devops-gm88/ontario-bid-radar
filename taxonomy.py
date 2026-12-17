@@ -86,32 +86,36 @@ STRONG: dict[str, tuple[str, ...]] = {
         "culvert rehabilitation", "culvert removal", "bridge rehabilitation",
         "pumping station upgrades", "pumping station construction",
         "road widening", "reconstruction and widening",
-        "streetscaping construction",
+        "streetscaping construction", "stormwater drains", "sewer line",
+        "soil remediation", "bridges rehabilitation", "bridge construction",
+        "dam replacement",
     ),
     "concrete_masonry": (
         "concrete", "masonry", "precast", "shotcrete", "epoxy injection",
         "tuckpoint", "concrete repair", "concrete slab", "curb ramp",
         "masonry repair", "retaining wall", "retaining walls",
         "parking garage repair", "parking garage repairs", "garage repairs",
-        "bridge deck",
+        "bridge deck", "concrete deck", "parapet",
     ),
     "mechanical_hvac": (
         "hvac", "heating", "ventilation", "air conditioning", "boiler", "chiller",
         "furnace", "plumbing", "ductwork", "refrigeration", "sprinkler system",
         "fire sprinkler", "building automation", "heat pump", "boilers",
         "chillers", "exhaust fan", "exhaust fans", "gas detection", "fan coil",
+        "plumbing construction", "hvac and chiller",
     ),
     "electrical": (
         "electrical", "luminaire", "transformer", "switchgear", "generator",
         "uninterruptible", "ups replacement", "panelboard", "fire alarm",
         "photovoltaic", "substation", "meter pedestal", "traffic signals",
         "street lighting", "advanced lighting", "fire and life safety",
-        "communication cabling", "scada upgrades",
+        "communication cabling", "scada upgrades", "door control system",
+        "ups batteries",
     ),
     "roofing_envelope": (
         "roof", "roofing", "re roof", "shingle", "membrane", "waterproofing",
         "building envelope", "glazing", "curtain wall", "eavestrough",
-        "deep energy retrofit",
+        "deep energy retrofit", "detention door", "roofs replacement",
     ),
     "landscaping_snow": (
         "landscaping", "landscape", "snow removal", "snow clearing",
@@ -127,7 +131,10 @@ STRONG: dict[str, tuple[str, ...]] = {
         "design build", "design-build", "construction manager at risk", "cmar",
         "interior renovations", "interior renovation", "pre-qualification of general contractors",
         "fire station", "facility construction", "washroom structure",
-        "carpet flooring replacement",
+        "carpet flooring replacement", "fit-up", "office fit-up",
+        "building retrofit", "lab retrofit", "refit", "retrofit",
+        "general construction", "recapitalization",
+        "detachment renovation", "armoury", "training quarters",
     ),
     OTHER: (
         "information technology", "software", "cloud", "cybersecurity", "network",
@@ -196,7 +203,7 @@ WEAK: dict[str, tuple[str, ...]] = {
         "furniture",
     ),
     "gc_renovations": (
-        "renovation", "retrofit", "addition", "demolition", "restoration",
+        "renovation", "addition", "demolition", "restoration",
         "fit out", "fitup", "interior alteration", "accessibility upgrade",
         "building construction", "new building", "multi trade",
         "tenant improvement", "turnkey construction", "heritage restoration",
@@ -258,6 +265,20 @@ WORK_PAIRING: tuple[str, ...] = (
     "erection",
 )
 
+RESEARCH_FACILITY_PHRASES: tuple[str, ...] = (
+    "research farm",
+    "research centre",
+    "research center",
+    "research and development centre",
+    "research and development center",
+)
+
+RESEARCH_WORK_TERMS: tuple[str, ...] = (
+    *WORK_PAIRING,
+    "fit-up",
+    "upgrades",
+)
+
 _BOUNDARY = r"(?<![a-z0-9]){}(?![a-z0-9])"
 
 
@@ -274,6 +295,11 @@ _WEAK_RE = {bucket: _patterns(words) for bucket, words in WEAK.items()}
 _SUPPLY_RE = _patterns(SUPPLY_ONLY)
 _STUDY_RE = _patterns(STUDY_ONLY)
 _WORK_RE = _patterns(WORK_PAIRING)
+_RESEARCH_FACILITY_RE = _patterns(RESEARCH_FACILITY_PHRASES)
+_RESEARCH_WORK_RE = _patterns(RESEARCH_WORK_TERMS)
+_BARE_RESEARCH_RE = re.compile(
+    _BOUNDARY.format(re.escape("research")), re.I
+)
 
 
 @dataclass(frozen=True)
@@ -288,6 +314,17 @@ class Classification:
     @property
     def label(self) -> str:
         return LABELS.get(self.bucket, self.bucket)
+
+
+def _research_facility_work_title(title: str) -> bool:
+    """Return True for a named research facility with construction work."""
+    if not any(
+        pattern.search(title) for _, pattern in _RESEARCH_FACILITY_RE
+    ):
+        return False
+    return any(
+        pattern.search(title) for _, pattern in _RESEARCH_WORK_RE
+    )
 
 
 def _suppression(title: str) -> str:
@@ -355,8 +392,11 @@ def classify(
     trade_score, _, trade_bucket, trade_hits = max(
         trade_rows, key=lambda row: (row[0], -row[1])
     )
+    other_title = title
+    if _research_facility_work_title(title):
+        other_title = _BARE_RESEARCH_RE.sub(" ", title)
     other_score, other_hits = _score_bucket(
-        OTHER, title, categories, description
+        OTHER, other_title, categories, description
     )
 
     if trade_score < 3 or other_score >= trade_score:
