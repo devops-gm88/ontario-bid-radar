@@ -1,0 +1,23 @@
+{
+  "help": "https://ckan0.cf.opendata.inter.prod-toronto.ca/api/3/action/package_show",
+  "success": true,
+  "result": {
+    "id": "434c2d91-1736-432a-a69f-d5b3890f239f",
+    "name": "tobids-all-open-solicitations",
+    "title": "TOBids - All Open Solicitations",
+    "resources": [
+      {
+        "id": "inactive-resource",
+        "name": "All Solicitations.csv",
+        "format": "CSV",
+        "datastore_active": false
+      },
+      {
+        "id": "active-resource-123",
+        "name": "All Solicitations",
+        "format": "CSV",
+        "datastore_active": true
+      }
+    ]
+  }
+}

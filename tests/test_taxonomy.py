@@ -54,7 +54,7 @@ def test_empty_input_is_other():
 
 
 def test_description_alone_needs_three_confirming_phrases():
-    weak = taxonomy.classify("Annual Scheduled Works", "Includes asphalt paving and line painting")
+    weak = taxonomy.classify("Annual Scheduled Works", "Includes asphalt paving and sidewalk work")
     assert weak.bucket == taxonomy.OTHER
     strong = taxonomy.classify(
         "Annual Scheduled Works",
@@ -357,3 +357,39 @@ def test_pure_research_stays_other_non_trade(title):
     result = taxonomy.classify(title)
     assert result.bucket == taxonomy.OTHER, title
     assert result.trade is False, title
+
+
+@pytest.mark.parametrize(
+    "title,expected",
+    [
+        ("CK Hub Managed Wifi", "other_non_trade"),
+        (
+            "Urban Forest Management Plan & Tree Inventory",
+            "other_non_trade",
+        ),
+        (
+            "Request for Tender for Sewer Replacement including Outfall "
+            "and Slope Stability",
+            "paving_sitework",
+        ),
+        (
+            "Construction Services for Streetsville GO Bus Garage "
+            "BAS Replacement",
+            "mechanical_hvac",
+        ),
+        (
+            "Construction Svs for Brampton Bus Garage Parking Lot & "
+            "Bus Wash Rehabilitation",
+            "paving_sitework",
+        ),
+        (
+            "Provision of Line Painting Services for Stations and "
+            "Bus Rapid Transit (BRT)",
+            "paving_sitework",
+        ),
+    ],
+)
+def test_wave_two_taxonomy_regressions(title, expected):
+    result = taxonomy.classify(title)
+    assert result.bucket == expected, title
+    assert result.trade is (expected != taxonomy.OTHER), title

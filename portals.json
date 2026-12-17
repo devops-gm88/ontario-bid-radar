@@ -1,11 +1,20 @@
 {
   "version": 1,
-  "verified_on": "2026-12-16",
+  "verified_on": "2026-12-17",
   "adapter_notes": {
     "bidsandtenders_sitemap": "Reads the portal's own /sitemap.xml for public bid page URLs, then parses each /Module/Tenders/en/Tender/Detail/<guid> page. Both routes are allowed by the portal robots.txt. Login, vendor, preview, download and API routes are never requested.",
-    "canadabuys_csv": "Reads the public Government of Canada Open Data bulk CSV for open tender notices, published under the Open Government Licence. The feed refreshes daily from 7:00 to 8:30 AM ET. One request per run; zero HTML scraping and zero per-row network requests."
+    "canadabuys_csv": "Reads the public Government of Canada Open Data bulk CSV for open tender notices, published under the Open Government Licence. The feed refreshes daily from 7:00 to 8:30 AM ET. One request per run; zero HTML scraping and zero per-row network requests.",
+    "toronto_ckan": "Reads the City of Toronto Open Data CKAN datastore API: package_show resolves the active 'tobids-all-open-solicitations' resource, then datastore_search pages through the open records. The /api/ routes are allowed by robots.txt. Dataset download routes under /dataset/*/resource/*/download/* are never requested.",
+    "metrolinx_merx": "Reads the Metrolinx public MERX open-solicitations listing and each linked /public/solicitations/<id>/abstract page, all under /public/ routes allowed by robots.txt. Login, registration, authentication, info and supplier service routes are never requested."
   },
   "portals": [
+    {
+      "name": "Toronto",
+      "region": "toronto",
+      "url": "https://ckan0.cf.opendata.inter.prod-toronto.ca",
+      "adapter": "toronto_ckan",
+      "enabled": true
+    },
     {
       "name": "Oakville",
       "region": "halton",
@@ -126,6 +135,20 @@
       "enabled": true
     },
     {
+      "name": "King",
+      "region": "york",
+      "url": "https://king.bidsandtenders.ca",
+      "adapter": "bidsandtenders_sitemap",
+      "enabled": true
+    },
+    {
+      "name": "East Gwillimbury",
+      "region": "york",
+      "url": "https://eastgwillimbury.bidsandtenders.ca",
+      "adapter": "bidsandtenders_sitemap",
+      "enabled": true
+    },
+    {
       "name": "Durham Region",
       "region": "durham",
       "url": "https://durham.bidsandtenders.ca",
@@ -168,6 +191,20 @@
       "enabled": true
     },
     {
+      "name": "Scugog",
+      "region": "durham",
+      "url": "https://scugog.bidsandtenders.ca",
+      "adapter": "bidsandtenders_sitemap",
+      "enabled": true
+    },
+    {
+      "name": "Uxbridge",
+      "region": "durham",
+      "url": "https://uxbridge.bidsandtenders.ca",
+      "adapter": "bidsandtenders_sitemap",
+      "enabled": true
+    },
+    {
       "name": "Guelph",
       "region": "waterloo_wellington",
       "url": "https://guelph.bidsandtenders.ca",
@@ -192,6 +229,13 @@
       "name": "Waterloo",
       "region": "waterloo_wellington",
       "url": "https://waterloo.bidsandtenders.ca",
+      "adapter": "bidsandtenders_sitemap",
+      "enabled": true
+    },
+    {
+      "name": "Wellington County",
+      "region": "waterloo_wellington",
+      "url": "https://wellington.bidsandtenders.ca",
       "adapter": "bidsandtenders_sitemap",
       "enabled": true
     },
@@ -224,6 +268,41 @@
       "enabled": true
     },
     {
+      "name": "Port Colborne",
+      "region": "niagara",
+      "url": "https://portcolborne.bidsandtenders.ca",
+      "adapter": "bidsandtenders_sitemap",
+      "enabled": true
+    },
+    {
+      "name": "Lincoln",
+      "region": "niagara",
+      "url": "https://lincoln.bidsandtenders.ca",
+      "adapter": "bidsandtenders_sitemap",
+      "enabled": true
+    },
+    {
+      "name": "Grimsby",
+      "region": "niagara",
+      "url": "https://grimsby.bidsandtenders.ca",
+      "adapter": "bidsandtenders_sitemap",
+      "enabled": true
+    },
+    {
+      "name": "Fort Erie",
+      "region": "niagara",
+      "url": "https://forterie.bidsandtenders.ca",
+      "adapter": "bidsandtenders_sitemap",
+      "enabled": true
+    },
+    {
+      "name": "Pelham",
+      "region": "niagara",
+      "url": "https://pelham.bidsandtenders.ca",
+      "adapter": "bidsandtenders_sitemap",
+      "enabled": true
+    },
+    {
       "name": "Barrie",
       "region": "simcoe",
       "url": "https://barrie.bidsandtenders.ca",
@@ -234,6 +313,34 @@
       "name": "Innisfil",
       "region": "simcoe",
       "url": "https://innisfil.bidsandtenders.ca",
+      "adapter": "bidsandtenders_sitemap",
+      "enabled": true
+    },
+    {
+      "name": "Orillia",
+      "region": "simcoe",
+      "url": "https://orillia.bidsandtenders.ca",
+      "adapter": "bidsandtenders_sitemap",
+      "enabled": true
+    },
+    {
+      "name": "Wasaga Beach",
+      "region": "simcoe",
+      "url": "https://wasagabeach.bidsandtenders.ca",
+      "adapter": "bidsandtenders_sitemap",
+      "enabled": true
+    },
+    {
+      "name": "Midland",
+      "region": "simcoe",
+      "url": "https://midland.bidsandtenders.ca",
+      "adapter": "bidsandtenders_sitemap",
+      "enabled": true
+    },
+    {
+      "name": "New Tecumseth",
+      "region": "simcoe",
+      "url": "https://newtecumseth.bidsandtenders.ca",
       "adapter": "bidsandtenders_sitemap",
       "enabled": true
     },
@@ -263,6 +370,153 @@
       "region": "other_ontario",
       "url": "https://thunderbay.bidsandtenders.ca",
       "adapter": "bidsandtenders_sitemap",
+      "enabled": true
+    },
+    {
+      "name": "Belleville",
+      "region": "other_ontario",
+      "url": "https://belleville.bidsandtenders.ca",
+      "adapter": "bidsandtenders_sitemap",
+      "enabled": true
+    },
+    {
+      "name": "Sarnia",
+      "region": "other_ontario",
+      "url": "https://sarnia.bidsandtenders.ca",
+      "adapter": "bidsandtenders_sitemap",
+      "enabled": true
+    },
+    {
+      "name": "Sault Ste. Marie",
+      "region": "other_ontario",
+      "url": "https://saultstemarie.bidsandtenders.ca",
+      "adapter": "bidsandtenders_sitemap",
+      "enabled": true
+    },
+    {
+      "name": "Cornwall",
+      "region": "other_ontario",
+      "url": "https://cornwall.bidsandtenders.ca",
+      "adapter": "bidsandtenders_sitemap",
+      "enabled": true
+    },
+    {
+      "name": "Chatham-Kent",
+      "region": "other_ontario",
+      "url": "https://chatham-kent.bidsandtenders.ca",
+      "adapter": "bidsandtenders_sitemap",
+      "enabled": true
+    },
+    {
+      "name": "Kawartha Lakes",
+      "region": "other_ontario",
+      "url": "https://kawarthalakes.bidsandtenders.ca",
+      "adapter": "bidsandtenders_sitemap",
+      "enabled": true
+    },
+    {
+      "name": "Haldimand County",
+      "region": "other_ontario",
+      "url": "https://haldimandcounty.bidsandtenders.ca",
+      "adapter": "bidsandtenders_sitemap",
+      "enabled": true
+    },
+    {
+      "name": "Oxford County",
+      "region": "other_ontario",
+      "url": "https://oxfordcounty.bidsandtenders.ca",
+      "adapter": "bidsandtenders_sitemap",
+      "enabled": true
+    },
+    {
+      "name": "Dufferin County",
+      "region": "other_ontario",
+      "url": "https://dufferincounty.bidsandtenders.ca",
+      "adapter": "bidsandtenders_sitemap",
+      "enabled": true
+    },
+    {
+      "name": "Timmins",
+      "region": "other_ontario",
+      "url": "https://timmins.bidsandtenders.ca",
+      "adapter": "bidsandtenders_sitemap",
+      "enabled": true
+    },
+    {
+      "name": "Stratford",
+      "region": "other_ontario",
+      "url": "https://stratford.bidsandtenders.ca",
+      "adapter": "bidsandtenders_sitemap",
+      "enabled": true
+    },
+    {
+      "name": "Owen Sound",
+      "region": "other_ontario",
+      "url": "https://owensound.bidsandtenders.ca",
+      "adapter": "bidsandtenders_sitemap",
+      "enabled": true
+    },
+    {
+      "name": "Orangeville",
+      "region": "other_ontario",
+      "url": "https://orangeville.bidsandtenders.ca",
+      "adapter": "bidsandtenders_sitemap",
+      "enabled": true
+    },
+    {
+      "name": "St. Thomas",
+      "region": "other_ontario",
+      "url": "https://stthomas.bidsandtenders.ca",
+      "adapter": "bidsandtenders_sitemap",
+      "enabled": true
+    },
+    {
+      "name": "Perth County",
+      "region": "other_ontario",
+      "url": "https://perthcounty.bidsandtenders.ca",
+      "adapter": "bidsandtenders_sitemap",
+      "enabled": true
+    },
+    {
+      "name": "Middlesex County",
+      "region": "other_ontario",
+      "url": "https://middlesex.bidsandtenders.ca",
+      "adapter": "bidsandtenders_sitemap",
+      "enabled": true
+    },
+    {
+      "name": "Elgin County",
+      "region": "other_ontario",
+      "url": "https://elgincounty.bidsandtenders.ca",
+      "adapter": "bidsandtenders_sitemap",
+      "enabled": true
+    },
+    {
+      "name": "District of Muskoka",
+      "region": "other_ontario",
+      "url": "https://muskoka.bidsandtenders.ca",
+      "adapter": "bidsandtenders_sitemap",
+      "enabled": true
+    },
+    {
+      "name": "Cobourg",
+      "region": "other_ontario",
+      "url": "https://cobourg.bidsandtenders.ca",
+      "adapter": "bidsandtenders_sitemap",
+      "enabled": true
+    },
+    {
+      "name": "Port Hope",
+      "region": "other_ontario",
+      "url": "https://porthope.bidsandtenders.ca",
+      "adapter": "bidsandtenders_sitemap",
+      "enabled": true
+    },
+    {
+      "name": "Metrolinx",
+      "region": "ontario_transit",
+      "url": "https://www.metrolinx.merx.com",
+      "adapter": "metrolinx_merx",
       "enabled": true
     },
     {

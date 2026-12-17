@@ -557,9 +557,12 @@ def test_taxonomy_mapping_is_deterministic():
     ]
 
 
-def test_adapter_map_supports_both_adapter_types():
+def test_adapter_map_supports_all_adapter_types():
     assert set(adapters.ADAPTERS) == {
-        "bidsandtenders_sitemap", "canadabuys_csv"
+        "bidsandtenders_sitemap",
+        "canadabuys_csv",
+        "toronto_ckan",
+        "metrolinx_merx",
     }
 
 

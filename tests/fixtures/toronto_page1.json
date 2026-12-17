@@ -1,0 +1,34 @@
+{
+  "help": "https://ckan0.cf.opendata.inter.prod-toronto.ca/api/3/action/datastore_search",
+  "success": true,
+  "result": {
+    "resource_id": "active-resource-123",
+    "total": 4,
+    "limit": 2,
+    "offset": 0,
+    "records": [
+      {
+        "_id": 1,
+        "Document Number": "6034828388",
+        "RFx (Solicitation) Type": "RFT",
+        "Issue Date": "2026-01-01",
+        "Submission Deadline": "2099-01-15",
+        "High Level Category": "Construction Services",
+        "Solicitation Document Description": "Resurfacing the Tipping Floor and Fan Gallery Enclosure at the Scarborough Transfer Station.",
+        "Division": "Solid Waste Management Services",
+        "Wards": null
+      },
+      {
+        "_id": 2,
+        "Document Number": "OLD-1",
+        "RFx (Solicitation) Type": "RFQ",
+        "Issue Date": "2020-01-01",
+        "Submission Deadline": "2020-02-01",
+        "High Level Category": "Goods and Services",
+        "Solicitation Document Description": "Expired goods solicitation.",
+        "Division": "Fleet Services",
+        "Wards": null
+      }
+    ]
+  }
+}

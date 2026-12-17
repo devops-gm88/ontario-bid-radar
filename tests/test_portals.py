@@ -10,8 +10,13 @@ CANADABUYS_URL = (
     "https://canadabuys.canada.ca/opendata/pub/"
     "openTenderNotice-ouvertAvisAppelOffres.csv"
 )
+TORONTO_URL = "https://ckan0.cf.opendata.inter.prod-toronto.ca"
+METROLINX_URL = "https://www.metrolinx.merx.com"
 
 EXPECTED = {
+    "toronto": {
+        "Toronto": TORONTO_URL,
+    },
     "halton": {
         "Oakville": "oakville",
         "Burlington": "burlington",
@@ -36,6 +41,8 @@ EXPECTED = {
         "Newmarket": "newmarket",
         "Aurora": "aurora",
         "Georgina": "georgina",
+        "King": "king",
+        "East Gwillimbury": "eastgwillimbury",
     },
     "durham": {
         "Durham Region": "durham",
@@ -44,28 +51,63 @@ EXPECTED = {
         "Ajax": "ajax",
         "Pickering": "pickering",
         "Clarington": "clarington",
+        "Scugog": "scugog",
+        "Uxbridge": "uxbridge",
     },
     "waterloo_wellington": {
         "Guelph": "guelph",
         "Region of Waterloo": "regionofwaterloo",
         "Kitchener": "kitchener",
         "Waterloo": "waterloo",
+        "Wellington County": "wellington",
     },
     "niagara": {
         "Niagara Region": "niagararegion",
         "St. Catharines": "stcatharines",
         "Niagara Falls": "niagarafalls",
         "Welland": "welland",
+        "Port Colborne": "portcolborne",
+        "Lincoln": "lincoln",
+        "Grimsby": "grimsby",
+        "Fort Erie": "forterie",
+        "Pelham": "pelham",
     },
     "simcoe": {
         "Barrie": "barrie",
         "Innisfil": "innisfil",
+        "Orillia": "orillia",
+        "Wasaga Beach": "wasagabeach",
+        "Midland": "midland",
+        "New Tecumseth": "newtecumseth",
     },
     "other_ontario": {
         "London": "london",
         "Brantford": "brantford",
         "Greater Sudbury": "greatersudbury",
         "Thunder Bay": "thunderbay",
+        "Belleville": "belleville",
+        "Sarnia": "sarnia",
+        "Sault Ste. Marie": "saultstemarie",
+        "Cornwall": "cornwall",
+        "Chatham-Kent": "chatham-kent",
+        "Kawartha Lakes": "kawarthalakes",
+        "Haldimand County": "haldimandcounty",
+        "Oxford County": "oxfordcounty",
+        "Dufferin County": "dufferincounty",
+        "Timmins": "timmins",
+        "Stratford": "stratford",
+        "Owen Sound": "owensound",
+        "Orangeville": "orangeville",
+        "St. Thomas": "stthomas",
+        "Perth County": "perthcounty",
+        "Middlesex County": "middlesex",
+        "Elgin County": "elgincounty",
+        "District of Muskoka": "muskoka",
+        "Cobourg": "cobourg",
+        "Port Hope": "porthope",
+    },
+    "ontario_transit": {
+        "Metrolinx": METROLINX_URL,
     },
     "ontario_federal": {
         "CanadaBuys": CANADABUYS_URL,
@@ -80,12 +122,16 @@ def load() -> dict:
 def test_portals_schema_and_region_keys():
     data = load()
     assert data["version"] == 1
-    assert data["verified_on"] == "2026-12-16"
+    assert data["verified_on"] == "2026-12-17"
     assert set(data["adapter_notes"]) == {
-        "bidsandtenders_sitemap", "canadabuys_csv"
+        "bidsandtenders_sitemap",
+        "canadabuys_csv",
+        "toronto_ckan",
+        "metrolinx_merx",
     }
     portals = data["portals"]
-    assert len(portals) == 38
+    assert len(portals) == 74
+    assert len(EXPECTED) == 12
     assert {portal["region"] for portal in portals} == set(EXPECTED)
     assert set(radar.REGION_LABELS) == set(EXPECTED) | {"all"}
     for portal in portals:
@@ -110,6 +156,16 @@ def test_portals_schema_and_region_keys():
             assert "Yukon" in filters["out_of_province_contains"]
             assert "Ontario Region" in filters["blank_region_entity_contains"]
             assert "CFB Kingston" in filters["blank_region_title_contains"]
+        elif portal["name"] == "Toronto":
+            assert set(portal) == base_keys
+            assert portal["region"] == "toronto"
+            assert portal["adapter"] == "toronto_ckan"
+            assert portal["url"] == TORONTO_URL
+        elif portal["name"] == "Metrolinx":
+            assert set(portal) == base_keys
+            assert portal["region"] == "ontario_transit"
+            assert portal["adapter"] == "metrolinx_merx"
+            assert portal["url"] == METROLINX_URL
         else:
             assert set(portal) == base_keys
             assert portal["adapter"] == "bidsandtenders_sitemap"
@@ -121,6 +177,9 @@ def test_portals_schema_and_region_keys():
     urls = [portal["url"] for portal in portals]
     assert len(names) == len(set(names))
     assert len(urls) == len(set(urls))
+    assert sum(
+        portal["adapter"] == "bidsandtenders_sitemap" for portal in portals
+    ) == 71
 
 
 def test_portals_exact_names_and_urls():

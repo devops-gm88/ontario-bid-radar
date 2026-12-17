@@ -1,8 +1,8 @@
 # Ontario Construction Bid Radar
 
-A deterministic public tender watcher for GTA, Halton, Peel and Hamilton
-municipalities. It reads the public bid pages that each municipality already
-publishes, classifies every open bid into a small trade bucket, stores the result
+A deterministic public tender watcher for Ontario municipal, provincial transit,
+and federal construction portals. It reads the public bid pages that each portal
+already publishes, classifies every open bid into a small trade bucket, stores the result
 in SQLite, tracks new bids and closing date moves, renders a Markdown digest, and
 pushes a short ntfy alert only when new or changed trade bids appear.
 
@@ -12,7 +12,12 @@ and produces the same output for the same input.
 
 ## Verified portals
 
-Recon was run on 2026-12-13 against the public pages only, no account used:
+Wave 2 recon was run on 2026-12-17 against public pages only, no account used.
+`portals.json` now enables 74 sources across 12 regions: 71 Bids&Tenders portals,
+the City of Toronto CKAN Open Data API, the Metrolinx public MERX listings and
+the CanadaBuys Ontario open tender CSV.
+
+The original 2026-12-13 recon covered six portals:
 
 - Oakville, halton, oakville.bidsandtenders.ca: 12 open bids.
 - Burlington, halton, burlington.bidsandtenders.ca: 5 open bids.

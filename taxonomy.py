@@ -88,7 +88,8 @@ STRONG: dict[str, tuple[str, ...]] = {
         "road widening", "reconstruction and widening",
         "streetscaping construction", "stormwater drains", "sewer line",
         "soil remediation", "bridges rehabilitation", "bridge construction",
-        "dam replacement",
+        "dam replacement", "sewer replacement", "line painting",
+        "pavement marking", "parking lot",
     ),
     "concrete_masonry": (
         "concrete", "masonry", "precast", "shotcrete", "epoxy injection",
@@ -102,7 +103,8 @@ STRONG: dict[str, tuple[str, ...]] = {
         "furnace", "plumbing", "ductwork", "refrigeration", "sprinkler system",
         "fire sprinkler", "building automation", "heat pump", "boilers",
         "chillers", "exhaust fan", "exhaust fans", "gas detection", "fan coil",
-        "plumbing construction", "hvac and chiller",
+        "plumbing construction", "hvac and chiller", "bas replacement",
+        "bas upgrade", "bas upgrades",
     ),
     "electrical": (
         "electrical", "luminaire", "transformer", "switchgear", "generator",
@@ -155,13 +157,14 @@ STRONG: dict[str, tuple[str, ...]] = {
         "environmental assessment", "class ea", "subsurface utility engineering",
         "owner's advisor", "owners advisor",
         "contract administration and site inspection",
+        "wifi", "wi-fi", "managed wifi", "wireless network", "tree inventory",
     ),
 }
 
 WEAK: dict[str, tuple[str, ...]] = {
     "paving_sitework": (
         "curb", "curbing", "sidewalk", "granular", "excavation", "earthworks",
-        "grading", "drainage", "culvert", "line painting", "pavement marking",
+        "grading", "drainage", "culvert",
         "trail construction", "hardscape", "aggregate", "roadway", "median",
         "boulevard", "sod restoration",
     ),
@@ -238,6 +241,9 @@ STUDY_ONLY: tuple[str, ...] = (
     "condition assessment",
     "condition assessments",
     "master plan",
+    "management plan",
+    "forest management plan",
+    "tree inventory",
     "notice of planned procurements",
 )
 

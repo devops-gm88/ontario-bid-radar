@@ -35,6 +35,7 @@ DB_FILE = BASE_DIR / "data" / "bids.db"
 
 REGION_LABELS = {
     "all": "All regions",
+    "toronto": "Toronto",
     "halton": (
         "Halton (Oakville, Burlington, Halton Region, Milton, Halton Hills)"
     ),
@@ -42,20 +43,33 @@ REGION_LABELS = {
     "hamilton": "Hamilton",
     "york": (
         "York (York Region, Vaughan, Markham, Richmond Hill, Newmarket,"
-        " Aurora, Georgina)"
+        " Aurora, Georgina, King, East Gwillimbury)"
     ),
     "durham": (
-        "Durham (Durham Region, Oshawa, Whitby, Ajax, Pickering, Clarington)"
+        "Durham (Durham Region, Oshawa, Whitby, Ajax, Pickering, Clarington,"
+        " Scugog, Uxbridge)"
     ),
     "waterloo_wellington": (
         "Waterloo and Wellington (Guelph, Region of Waterloo, Kitchener,"
-        " Waterloo)"
+        " Waterloo, Wellington County)"
     ),
-    "niagara": "Niagara (Niagara Region, St. Catharines, Niagara Falls, Welland)",
-    "simcoe": "Simcoe (Barrie, Innisfil)",
+    "niagara": (
+        "Niagara (Niagara Region, St. Catharines, Niagara Falls, Welland,"
+        " Port Colborne, Lincoln, Grimsby, Fort Erie, Pelham)"
+    ),
+    "simcoe": (
+        "Simcoe (Barrie, Innisfil, Orillia, Wasaga Beach, Midland,"
+        " New Tecumseth)"
+    ),
     "other_ontario": (
-        "Other Ontario (London, Brantford, Greater Sudbury, Thunder Bay)"
+        "Other Ontario (London, Brantford, Greater Sudbury, Thunder Bay,"
+        " Belleville, Sarnia, Sault Ste. Marie, Cornwall, Chatham-Kent,"
+        " Kawartha Lakes, Haldimand County, Oxford County, Dufferin County,"
+        " Timmins, Stratford, Owen Sound, Orangeville, St. Thomas,"
+        " Perth County, Middlesex County, Elgin County, District of Muskoka,"
+        " Cobourg, Port Hope)"
     ),
+    "ontario_transit": "Provincial Transit (Metrolinx)",
     "ontario_federal": "Federal (CanadaBuys Ontario)",
 }
 

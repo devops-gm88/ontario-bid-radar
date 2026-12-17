@@ -1,0 +1,35 @@
+{
+  "help": "https://ckan0.cf.opendata.inter.prod-toronto.ca/api/3/action/datastore_search",
+  "success": true,
+  "result": {
+    "resource_id": "active-resource-123",
+    "total": 4,
+    "limit": 2,
+    "offset": 2,
+    "records": [
+      {
+        "_id": 3,
+        "Document Number": "FUTURE-ISSUE",
+        "RFx (Solicitation) Type": "RFP",
+        "Issue Date": "2099-12-31",
+        "Submission Deadline": "2099-06-01",
+        "High Level Category": "Professional Services",
+        "Solicitation Document Description": "Future issued solicitation.",
+        "Division": "Engineering & Construction Services",
+        "Wards": null
+      },
+      {
+        "_id": 4,
+        "Document Number": "5992041506",
+        "RFx (Solicitation) Type": "RFP",
+        "Issue Date": "2026-01-02",
+        "Submission Deadline": "2099-07-15",
+        "High Level Category": "Professional Services",
+        "Solicitation Document Description": "Professional Engineering Services for Protection of At-Risk Toronto Water Infrastructure.",
+        "Notice URL": "https://www.toronto.ca/notice/5992041506",
+        "Division": "Engineering & Construction Services",
+        "Wards": null
+      }
+    ]
+  }
+}
