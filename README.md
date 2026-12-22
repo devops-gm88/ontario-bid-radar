@@ -55,12 +55,13 @@ bid-radar/
   taxonomy.py      keyword classifier, 8 trade buckets plus other_non_trade
   adapters.py      sitemap and detail page parsing, closing date normalisation
   store.py         SQLite storage, change detection, alert and digest queries
-  radar.py         CLI: fetch and digest
+  radar.py         CLI: fetch, digest and export-open-bids
+  export_open_bids.py  sanitized open tender JSON for the public site
   notify.py        ntfy alert for new or changed trade bids, dry run support
   scripts/         run_daily.sh, the daily fetch, digest and alert job
   tests/           pytest suite over saved fixtures, no network needed
   data/            bids.db and alert state, gitignored
-  .github/         CI workflow running pytest on every push
+  .github/         pytest CI plus the daily open bids workflow
 ```
 
 ## Usage
@@ -74,11 +75,16 @@ python -m venv .venv
 .venv/bin/python radar.py fetch
 .venv/bin/python radar.py digest --days 14
 .venv/bin/python radar.py digest --region halton --trade paving_sitework
+.venv/bin/python radar.py export-open-bids --out /tmp/open-bids.json
 ```
 
 `fetch` prints one line per portal and a totals line:
 `portals, fetched, new, changed, trade, filtered_trade, errors`.
 `digest` prints Markdown, or writes it to a file with the out option.
+`export-open-bids` reads the database read only, strips contact details and
+writes the sanitized open tender JSON used by the public site. The daily GitHub
+Actions workflow runs `fetch`, then the export, and uploads the result to
+Cloudflare R2.
 
 `data/bids.db` holds the state. Delete the file for a clean first run.
 
@@ -132,7 +138,8 @@ The suite uses real pages saved during recon, so it runs offline. Coverage:
 page and sitemap parsing, closing date conversion, trade classification,
 duplicate suppression, closing date and status change detection, digest grouping
 and filters, and fetch idempotency across two consecutive runs. CI runs the
-same suite on Python 3.12 for every push and pull request.
+same suite on Python 3.12 for every push and pull request. The open bids
+export adds offline coverage for the schema, privacy filters and link allowlist.
 
 ## Alerts and schedule
 

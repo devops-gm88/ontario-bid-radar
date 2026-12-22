@@ -291,6 +291,27 @@ def cmd_digest(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_export_open_bids(args: argparse.Namespace) -> int:
+    import export_open_bids
+
+    if args.lag_days < 0:
+        raise SystemExit("--lag-days must be zero or positive")
+    if args.max_days < 0:
+        raise SystemExit("--max-days must be zero or positive")
+    now = export_open_bids.parse_now(args.now)
+    result = export_open_bids.export_open_bids(
+        Path(args.db),
+        Path(args.out),
+        portals_path=Path(args.portals),
+        now=now,
+        lag_days=args.lag_days,
+        max_days=args.max_days,
+    )
+    if not args.quiet:
+        export_open_bids.print_summary(result, args.lag_days, args.max_days)
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="radar.py",
@@ -334,6 +355,41 @@ def build_parser() -> argparse.ArgumentParser:
     )
     digest.add_argument("--out", default=None, help="write Markdown to this file")
     digest.set_defaults(func=cmd_digest)
+
+    export = sub.add_parser(
+        "export-open-bids",
+        help="write sanitized open tender JSON for the public site",
+    )
+    export.add_argument(
+        "--db",
+        default=argparse.SUPPRESS,
+        help="SQLite file path, overrides the top level option",
+    )
+    export.add_argument(
+        "--portals",
+        default=argparse.SUPPRESS,
+        help="portal config path, overrides the top level option",
+    )
+    export.add_argument(
+        "--out",
+        default=str(BASE_DIR / "data" / "open-bids.json"),
+        help="output JSON file path",
+    )
+    export.add_argument(
+        "--lag-days",
+        type=int,
+        default=0,
+        help="minimum days since first_seen before a tender is public (default 0)",
+    )
+    export.add_argument(
+        "--max-days",
+        type=int,
+        default=90,
+        help="include tenders closing within this many days (default 90)",
+    )
+    export.add_argument("--now", default=None, help="ISO timestamp override for tests")
+    export.add_argument("--quiet", action="store_true", help="suppress the summary")
+    export.set_defaults(func=cmd_export_open_bids)
     return parser
 
 
