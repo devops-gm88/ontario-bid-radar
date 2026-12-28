@@ -12,6 +12,7 @@
       "name": "Toronto",
       "region": "toronto",
       "url": "https://ckan0.cf.opendata.inter.prod-toronto.ca",
+      "portal_url": "https://www.toronto.ca/business-economy/doing-business-with-the-city/searching-bidding-on-city-contracts/toronto-bids-portal/",
       "adapter": "toronto_ckan",
       "enabled": true
     },
@@ -516,6 +517,7 @@
       "name": "Metrolinx",
       "region": "ontario_transit",
       "url": "https://www.metrolinx.merx.com",
+      "portal_url": "https://www.metrolinx.merx.com/public/solicitations/",
       "adapter": "metrolinx_merx",
       "enabled": true
     },
@@ -523,6 +525,7 @@
       "name": "CanadaBuys",
       "region": "ontario_federal",
       "url": "https://canadabuys.canada.ca/opendata/pub/openTenderNotice-ouvertAvisAppelOffres.csv",
+      "portal_url": "https://canadabuys.canada.ca/en/tender-opportunities",
       "adapter": "canadabuys_csv",
       "enabled": true,
       "filters": {

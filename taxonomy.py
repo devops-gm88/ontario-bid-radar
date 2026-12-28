@@ -21,9 +21,19 @@ Weights:
 
 The portal category field is a broad commodity tree that often lists unrelated
 sibling nodes, and descriptions are mostly submission boilerplate. Both are
-therefore weak evidence and neither can create a trade on its own. A trade
-bucket needs a score of at least 3 to win, which means a real hit in the title,
-or a title hint confirmed by the page, or three confirming phrases.
+therefore weak evidence and neither can create a trade on its own. The category
+tree also cannot create a non trade on its own: a real construction category
+blob lists siblings such as vending and food services that have nothing to do
+with the bid. A trade bucket needs a score of at least 3 to win, which means a
+real hit in the title, or a title hint confirmed by the page, or three
+confirming phrases.
+
+The portal's own classification field is consulted as an optional fourth
+argument. When a portal tags a tender as Construction, the bid is treated as
+trade work even if the title uses generic construction wording such as a source
+list. That hint is ignored when the title names a pure service or when a supply
+or study signal suppresses the trade, so consulting and goods tenders stay in
+other_non_trade.
 
 Ties, and any case where the non trade score is equal or higher, resolve to
 other_non_trade so the digest stays clean. Ties between two trades fall back to
@@ -89,7 +99,8 @@ STRONG: dict[str, tuple[str, ...]] = {
         "streetscaping construction", "stormwater drains", "sewer line",
         "soil remediation", "bridges rehabilitation", "bridge construction",
         "dam replacement", "sewer replacement", "line painting",
-        "pavement marking", "parking lot",
+        "pavement marking", "parking lot", "trip hazard", "trip hazards",
+        "sidewalk trip hazards", "catch basin cleaning", "shoreline protection",
     ),
     "concrete_masonry": (
         "concrete", "masonry", "precast", "shotcrete", "epoxy injection",
@@ -104,7 +115,8 @@ STRONG: dict[str, tuple[str, ...]] = {
         "fire sprinkler", "building automation", "heat pump", "boilers",
         "chillers", "exhaust fan", "exhaust fans", "gas detection", "fan coil",
         "plumbing construction", "hvac and chiller", "bas replacement",
-        "bas upgrade", "bas upgrades",
+        "bas upgrade", "bas upgrades", "hoist", "compressor",
+        "water treatment plant",
     ),
     "electrical": (
         "electrical", "luminaire", "transformer", "switchgear", "generator",
@@ -112,7 +124,9 @@ STRONG: dict[str, tuple[str, ...]] = {
         "photovoltaic", "substation", "meter pedestal", "traffic signals",
         "street lighting", "advanced lighting", "fire and life safety",
         "communication cabling", "scada upgrades", "door control system",
-        "ups batteries",
+        "ups batteries", "signalization", "traffic signalization", "streetlight",
+        "streetlights", "radar speed display", "speed display sign", "audio visual",
+        "audio-visual", "fibre", "fiber",
     ),
     "roofing_envelope": (
         "roof", "roofing", "re roof", "shingle", "membrane", "waterproofing",
@@ -123,10 +137,11 @@ STRONG: dict[str, tuple[str, ...]] = {
         "landscaping", "landscape", "snow removal", "snow clearing",
         "winter maintenance", "salting", "de icing", "deicing", "de-icing",
         "turf", "grass cutting", "chain link fence", "fencing installation",
-        "tree pruning", "forestry services",
+        "tree pruning", "forestry services", "playground", "playground equipment",
+        "yard maintenance", "grounds maintenance",
     ),
     "janitorial_facilities": (
-        "janitorial", "custodial",
+        "janitorial", "custodial", "litter collection", "debris collection",
     ),
     "gc_renovations": (
         "construction management", "general contractor", "general contracting",
@@ -137,6 +152,8 @@ STRONG: dict[str, tuple[str, ...]] = {
         "building retrofit", "lab retrofit", "refit", "retrofit",
         "general construction", "recapitalization",
         "detachment renovation", "armoury", "training quarters",
+        "asbestos abatement", "asbestos removal", "lead abatement",
+        "demolition services", "demolition works", "demolition of",
     ),
     OTHER: (
         "information technology", "software", "cloud", "cybersecurity", "network",
@@ -147,10 +164,11 @@ STRONG: dict[str, tuple[str, ...]] = {
         "staffing", "human resources", "training", "facilitation", "coaching",
         "financial advisory", "financial audit", "banking", "investment",
         "engineering services", "architectural services", "planning services",
-        "design services", "study", "master plan", "feasibility", "survey",
+        "design services", "building condition report", "building condition reports",
+        "study", "master plan", "feasibility", "survey",
         "research", "policy", "program delivery", "testing services",
         "laboratory", "medical", "pharmaceutical", "office supplies",
-        "vehicle", "books", "media", "streaming", "ticketing", "catering",
+        "books", "media", "streaming", "ticketing", "catering",
         "food services", "vending", "workwear", "apparel", "promotional",
         "brokerage", "training services", "assessment services",
         "guard services", "security guard", "security services",
@@ -174,10 +192,10 @@ WEAK: dict[str, tuple[str, ...]] = {
         "structural repair", "steps and railing",
     ),
     "mechanical_hvac": (
-        "mechanical", "compressor", "steam", "radiant", "pump replacement",
+        "mechanical", "steam", "radiant", "pump replacement",
         "make up air", "building automation system", "backflow",
         "dehumidification", "cooling tower", "plumbing fixture", "gas fitting",
-        "water heater", "duct cleaning", "hoist",
+        "water heater", "duct cleaning",
     ),
     "electrical": (
         "electric", "led", "lighting", "wiring", "conduit", "solar", "cctv",
@@ -193,7 +211,7 @@ WEAK: dict[str, tuple[str, ...]] = {
     "landscaping_snow": (
         "tree", "tree removal", "arboriculture", "horticulture", "mowing",
         "garden", "irrigation", "planting", "mulch", "pruning", "weed control",
-        "fence", "fencing", "playground", "bench", "trailhead", "sod",
+        "fence", "fencing", "bench", "trailhead", "sod",
         "emerald ash borer", "invasive species", "brush clearing",
     ),
     "janitorial_facilities": (
@@ -245,6 +263,25 @@ STUDY_ONLY: tuple[str, ...] = (
     "forest management plan",
     "tree inventory",
     "notice of planned procurements",
+)
+
+# Pure service wording. Unlike a study or goods signal, this wording is not
+# cancelled by project words such as retrofit, because the title names the
+# advisory service itself rather than construction work on the site.
+SERVICE_ONLY: tuple[str, ...] = (
+    "consulting services",
+    "engineering services",
+    "design services",
+    "architectural services",
+    "planning services",
+    "technical services",
+    "contract administration",
+    "site inspection",
+    "preliminary design",
+    "detailed design",
+    "design and construction administration",
+    "condition assessment",
+    "condition assessments",
 )
 
 # Work delivery wording that cancels a negative signal. Replacement and
@@ -300,11 +337,29 @@ _STRONG_RE = {bucket: _patterns(words) for bucket, words in STRONG.items()}
 _WEAK_RE = {bucket: _patterns(words) for bucket, words in WEAK.items()}
 _SUPPLY_RE = _patterns(SUPPLY_ONLY)
 _STUDY_RE = _patterns(STUDY_ONLY)
+_SERVICE_RE = _patterns(SERVICE_ONLY)
 _WORK_RE = _patterns(WORK_PAIRING)
 _RESEARCH_FACILITY_RE = _patterns(RESEARCH_FACILITY_PHRASES)
 _RESEARCH_WORK_RE = _patterns(RESEARCH_WORK_TERMS)
 _BARE_RESEARCH_RE = re.compile(
     _BOUNDARY.format(re.escape("research")), re.I
+)
+# Facility names can contain a word that otherwise means a service. Strip the
+# name word before the non trade score so a training centre or a laboratory
+# building under construction is not filtered as a training or lab contract.
+_TRAINING_FACILITY_RE = re.compile(
+    r"(?<![a-z0-9])training(?=\s+(?:centre|center|quarters)(?![a-z0-9]))",
+    re.I,
+)
+_FIBRE_NETWORK_RE = re.compile(
+    r"(?<![a-z0-9])(?:fibre|fiber)\s+network(?![a-z0-9])", re.I
+)
+_BARE_LABORATORY_RE = re.compile(
+    _BOUNDARY.format(re.escape("laboratory")), re.I
+)
+_LABORATORY_BUILDING_RE = re.compile(
+    r"(?<![a-z0-9])laboratory(?![a-z0-9]).*(?<![a-z0-9])building(?![a-z0-9])",
+    re.I | re.S,
 )
 
 
@@ -335,6 +390,9 @@ def _research_facility_work_title(title: str) -> bool:
 
 def _suppression(title: str) -> str:
     """Return the negative signal that blocks a trade, or an empty string."""
+    for word, pattern in _SERVICE_RE:
+        if pattern.search(title):
+            return word
     for word, pattern in (*_SUPPLY_RE, *_STUDY_RE):
         if not pattern.search(title):
             continue
@@ -385,6 +443,7 @@ def classify(
     title: str = "",
     description: str = "",
     categories: str = "",
+    classification: str = "",
 ) -> Classification:
     """Return the deterministic trade bucket for one tender."""
     title = title or ""
@@ -398,28 +457,23 @@ def classify(
     trade_score, _, trade_bucket, trade_hits = max(
         trade_rows, key=lambda row: (row[0], -row[1])
     )
+    ranked = sorted(trade_rows, key=lambda row: (-row[0], row[1]))
     other_title = title
     if _research_facility_work_title(title):
-        other_title = _BARE_RESEARCH_RE.sub(" ", title)
-    other_score, other_hits = _score_bucket(
-        OTHER, other_title, categories, description
-    )
+        other_title = _BARE_RESEARCH_RE.sub(" ", other_title)
+    other_title = _TRAINING_FACILITY_RE.sub(" ", other_title)
+    other_title = _FIBRE_NETWORK_RE.sub(" ", other_title)
+    if _LABORATORY_BUILDING_RE.search(title):
+        other_title = _BARE_LABORATORY_RE.sub(" ", other_title)
+    # The commodity category tree is too noisy to make a bid non trade on its
+    # own. It also cannot make one trade on its own, so it is left out here.
+    other_score, other_hits = _score_bucket(OTHER, other_title, "", description)
+    other_title_score, _ = _score_bucket(OTHER, other_title, "", "")
 
-    if trade_score < 3 or other_score >= trade_score:
-        runner = trade_bucket if trade_score >= 3 else None
-        return Classification(
-            bucket=OTHER,
-            trade=False,
-            score=other_score,
-            runner_up=runner,
-            matched=tuple(dict.fromkeys(other_hits or trade_hits)),
-        )
-
-    ranked = sorted(trade_rows, key=lambda row: (-row[0], row[1]))
-    runner = ranked[1][2] if len(ranked) > 1 and ranked[1][0] > 0 else None
+    blocked = _suppression(title)
+    construction_class = classification.strip().lower() == "construction"
 
     if trade_score >= 3 and other_score < trade_score:
-        blocked = _suppression(title)
         if blocked:
             return Classification(
                 bucket=OTHER,
@@ -429,13 +483,40 @@ def classify(
                 matched=(blocked,),
                 suppressed_by=blocked,
             )
+        runner = ranked[1][2] if len(ranked) > 1 and ranked[1][0] > 0 else None
+        return Classification(
+            bucket=trade_bucket,
+            trade=True,
+            score=trade_score,
+            runner_up=runner,
+            matched=tuple(dict.fromkeys(trade_hits)),
+        )
 
+    # A portal that tags a bid as Construction has stated the work type, so a
+    # generic title still counts. The hint never overrides a pure service title
+    # or a supply or study signal.
+    if construction_class and not blocked and other_title_score == 0:
+        # Weak hits from the category tree do not name a confident bucket, so
+        # the generic construction bucket owns that bid instead.
+        hint_bucket = (
+            trade_bucket if trade_score >= 3 else "gc_renovations"
+        )
+        matched = tuple(dict.fromkeys(trade_hits)) or ("construction classification",)
+        return Classification(
+            bucket=hint_bucket,
+            trade=True,
+            score=max(trade_score, 3),
+            runner_up=None,
+            matched=matched,
+        )
+
+    runner = trade_bucket if trade_score >= 3 else None
     return Classification(
-        bucket=trade_bucket,
-        trade=True,
-        score=trade_score,
+        bucket=OTHER,
+        trade=False,
+        score=other_score,
         runner_up=runner,
-        matched=tuple(dict.fromkeys(trade_hits)),
+        matched=tuple(dict.fromkeys(other_hits or trade_hits)),
     )
 
 

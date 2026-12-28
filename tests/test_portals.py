@@ -139,10 +139,13 @@ def test_portals_schema_and_region_keys():
             "name", "region", "url", "adapter", "enabled"
         }
         if portal["name"] == "CanadaBuys":
-            assert set(portal) == base_keys | {"filters"}
+            assert set(portal) == base_keys | {"filters", "portal_url"}
             assert portal["region"] == "ontario_federal"
             assert portal["adapter"] == "canadabuys_csv"
             assert portal["url"] == CANADABUYS_URL
+            assert portal["portal_url"] == (
+                "https://canadabuys.canada.ca/en/tender-opportunities"
+            )
             filters = portal["filters"]
             assert filters["region_contains"] == "Ontario"
             assert filters["categories"] == ["CNST", "Construction"]
@@ -157,15 +160,19 @@ def test_portals_schema_and_region_keys():
             assert "Ontario Region" in filters["blank_region_entity_contains"]
             assert "CFB Kingston" in filters["blank_region_title_contains"]
         elif portal["name"] == "Toronto":
-            assert set(portal) == base_keys
+            assert set(portal) == base_keys | {"portal_url"}
             assert portal["region"] == "toronto"
             assert portal["adapter"] == "toronto_ckan"
             assert portal["url"] == TORONTO_URL
+            assert portal["portal_url"].startswith("https://www.toronto.ca/")
         elif portal["name"] == "Metrolinx":
-            assert set(portal) == base_keys
+            assert set(portal) == base_keys | {"portal_url"}
             assert portal["region"] == "ontario_transit"
             assert portal["adapter"] == "metrolinx_merx"
             assert portal["url"] == METROLINX_URL
+            assert portal["portal_url"].startswith(
+                "https://www.metrolinx.merx.com/public/solicitations"
+            )
         else:
             assert set(portal) == base_keys
             assert portal["adapter"] == "bidsandtenders_sitemap"

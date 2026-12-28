@@ -15,4 +15,4 @@ Scope: public Ontario construction tender watcher. Keep it deterministic and fre
 - Update `README.md` when source counts or CLI behavior change.
 
 ## Checks
-- Run `.venv/bin/python -m pytest` from the repo root. The suite is offline and currently has 170 passing checks.
+- Run `.venv/bin/python -m pytest` from the repo root. The suite is offline and currently has 208 passing checks.

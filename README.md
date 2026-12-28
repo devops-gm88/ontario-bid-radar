@@ -55,7 +55,7 @@ bid-radar/
   taxonomy.py      keyword classifier, 8 trade buckets plus other_non_trade
   adapters.py      sitemap and detail page parsing, closing date normalisation
   store.py         SQLite storage, change detection, alert and digest queries
-  radar.py         CLI: fetch, digest and export-open-bids
+  radar.py         CLI: fetch, reclassify, digest and export-open-bids
   export_open_bids.py  sanitized open tender JSON for the public site
   notify.py        ntfy alert for new or changed trade bids, dry run support
   scripts/         run_daily.sh, the daily fetch, digest and alert job
@@ -75,16 +75,20 @@ python -m venv .venv
 .venv/bin/python radar.py fetch
 .venv/bin/python radar.py digest --days 14
 .venv/bin/python radar.py digest --region halton --trade paving_sitework
+.venv/bin/python radar.py reclassify
 .venv/bin/python radar.py export-open-bids --out /tmp/open-bids.json
 ```
 
 `fetch` prints one line per portal and a totals line:
 `portals, fetched, new, changed, trade, filtered_trade, errors`.
 `digest` prints Markdown, or writes it to a file with the out option.
+`reclassify` re-runs the current taxonomy over every stored row and updates
+`trade_bucket` in place, without a network request, so new rules apply to rows
+fetched before the change.
 `export-open-bids` reads the database read only, strips contact details and
 writes the sanitized open tender JSON used by the public site. The daily GitHub
-Actions workflow runs `fetch`, then the export, and uploads the result to
-Cloudflare R2.
+Actions workflow runs `fetch`, then `reclassify`, then the export, and uploads
+the result to Cloudflare R2.
 
 `data/bids.db` holds the state. Delete the file for a clean first run.
 
@@ -101,21 +105,29 @@ the title scores 3, a weak keyword in the title 2, a strong keyword in the publi
 category list 1 with a cap of 2, and a strong keyword in the description 1 with a
 cap of 3. Weak keywords outside the title are ignored, because the portal
 category field is a broad commodity tree and descriptions are mostly submission
-boilerplate. A bucket needs a score of 3 to win, so no trade is created from
-category or description noise alone. Highest score wins, ties fall back to the
-declared bucket order, and `other_non_trade` wins any tie with a trade bucket so
-the digest stays clean. Every classification is reproducible from the same text.
+boilerplate. The same category tree is also excluded from the non trade score, so
+sibling nodes such as vending and food services cannot push a real construction
+bid out of its trade. A bucket needs a score of 3 to win, so no trade is created
+from category or description noise alone. Highest score wins, ties fall back to
+the declared bucket order, and `other_non_trade` wins any tie with a trade bucket
+so the digest stays clean. A portal tag of `Construction` is accepted as a work
+type hint when the title has no pure service signal, which rescues generic
+construction titles such as an open construction source list. Every
+classification is reproducible from the same text.
 
 ## Negative signals
 
-Two wording groups suppress a trade even when a keyword would otherwise score
-it: goods only tenders ("supply of", "supply and delivery", "supply only") and
-strategy or study tenders ("management strategy", "feasibility study"). Both are
-ignored when the title or description names construction or installation work, so
-"supply and delivery of asphalt pavement with installation" stays a paving bid
-while "supply of de icing material" does not. A suppressed result reports
-`other_non_trade`, the signal in `suppressed_by`, and the trade it replaced in
-`runner_up`, so false negatives are easy to audit.
+Three wording groups suppress a trade even when a keyword would otherwise score
+it: goods only tenders ("supply of", "supply and delivery", "supply only"),
+strategy or study tenders ("management strategy", "feasibility study"), and
+advisory service titles ("consulting services", "engineering services",
+"detailed design", "contract administration"). The goods and study signals are
+ignored when the title names construction or installation work, so "supply and
+delivery of asphalt pavement with installation" stays a paving bid while "supply
+of de icing material" does not. Advisory service wording is not cancelled by a
+project word such as retrofit, because the title names the service itself. A
+suppressed result reports `other_non_trade`, the signal in `suppressed_by`, and
+the trade it replaced in `runner_up`, so false negatives are easy to audit.
 
 ## Change tracking
 

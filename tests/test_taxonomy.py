@@ -393,3 +393,298 @@ def test_wave_two_taxonomy_regressions(title, expected):
     result = taxonomy.classify(title)
     assert result.bucket == expected, title
     assert result.trade is (expected != taxonomy.OTHER), title
+
+
+@pytest.mark.parametrize(
+    "title,classification,categories,expected",
+    [
+        (
+            "Vehicle Service Hoist Replacement",
+            "Construction",
+            "Equipment Vending Equipment Industrial/Manufacturing Food Services "
+            "Trade Services Heating, Ventilating and Air Conditioning (HVAC) "
+            "Plumbing Electrical Concrete Roofing and Siding",
+            "mechanical_hvac",
+        ),
+        (
+            "Supply and Installation of Radar Speed Display Signs",
+            "Services Related To Goods",
+            "Transit Capital Signs Design Information Technology Services "
+            "Streetlight supply & maintenance",
+            "electrical",
+        ),
+        (
+            "Design, Supply and Installation of Playground Equipment,and "
+            "Surfacing at Various Park",
+            "Services",
+            "Parks Equipment & Supplies",
+            "landscaping_snow",
+        ),
+        (
+            "Grove Street East & Johnson Street Intersection Signalization",
+            "Construction",
+            "Construction Infrastructure (Traffic Signalization) Roads - "
+            "Maintenance, Services and Traffic Streetlight supply & maintenance",
+            "electrical",
+        ),
+        (
+            "Prequalification for General Contractors for the Construction of "
+            "the New Barrie Performing Arts and Convention Centre (BPACC)",
+            "Construction",
+            "Construction Infrastructure Building & Renovation",
+            "gc_renovations",
+        ),
+        (
+            "Supply, Maintenance, Support and Installation Services of Audio "
+            "Visual Systems for a three (3) year period",
+            "Services",
+            "Audio/Visual/Printing/Photography/Theatre Supplies and Equipment Services",
+            "electrical",
+        ),
+        (
+            "Open Construction Source List for ASU Toronto",
+            "Construction",
+            "",
+            "gc_renovations",
+        ),
+        (
+            "Tecumseh Park Lighting Project",
+            "Construction",
+            "Roads - Maintenance, Services and Traffic Streetlight supply & maintenance",
+            "electrical",
+        ),
+        (
+            "Prequalification - Sidewalk Trip Hazards",
+            "Services",
+            "Construction Roads, Bridge, Sidewalks",
+            "paving_sitework",
+        ),
+    ],
+)
+def test_construction_and_installation_cases_are_rescued(
+    title, classification, categories, expected
+):
+    result = taxonomy.classify(title, "", categories, classification)
+    assert result.bucket == expected, title
+    assert result.trade is True, title
+
+
+@pytest.mark.parametrize(
+    "title,classification,expected",
+    [
+        (
+            "Enterprise Storage Refresh",
+            "Goods",
+            taxonomy.OTHER,
+        ),
+        (
+            "Supply and Delivery of Industrial Hardware and Supplies",
+            "Services",
+            taxonomy.OTHER,
+        ),
+        (
+            "Consulting Services-Lower Kerr Streetscaping-Lakeshore Road-Dorval "
+            "Drive to Forsythe Street",
+            "Services",
+            taxonomy.OTHER,
+        ),
+        (
+            "Supply and Delivery of Two Conventional Battery Electric Buses",
+            "Goods",
+            taxonomy.OTHER,
+        ),
+        (
+            "Supply and Delivery of Four (4) New All-Wheel Drive Electric Sport "
+            "Utility Vehicles (SUVs)",
+            "Goods",
+            taxonomy.OTHER,
+        ),
+        (
+            "Supply and Delivery of Imagery (Ortho) and GIS (Topographic & "
+            "Elevation Data) For a Three (3) year period",
+            "Goods",
+            taxonomy.OTHER,
+        ),
+        (
+            "Supply And Delivery Of Various Clothing Items For Brampton "
+            "Enforcement & By-Law, Animal Services, And Security Services For A "
+            "Three Year Period",
+            "Goods",
+            taxonomy.OTHER,
+        ),
+        (
+            "Re-tender Supply of De-icing Material",
+            "Goods",
+            taxonomy.OTHER,
+        ),
+        (
+            "Manhole and Catch Basin Frames, Covers & Related Materials",
+            "Goods",
+            taxonomy.OTHER,
+        ),
+        (
+            "ENGINEERING SERVICES FOR PROPOSED 1200MM WATERMAIN ON BLOOR STREET",
+            "Services",
+            taxonomy.OTHER,
+        ),
+        (
+            "Consulting Services for the Design and Construction Administration "
+            "of the Material Recovery Building Retrofit",
+            "Services",
+            taxonomy.OTHER,
+        ),
+        (
+            "Transportation and Processing of Construction and Demolition Material",
+            "Services",
+            taxonomy.OTHER,
+        ),
+        (
+            "Request for Standing Offer - Engineering Services for National Parks",
+            "Construction",
+            taxonomy.OTHER,
+        ),
+        (
+            "RFSO - BUILDING CONDITION REPORTS",
+            "Construction",
+            taxonomy.OTHER,
+        ),
+        (
+            "Consulting Services (Design, Contract Administration, and Site "
+            "Inspection) for Y1-A2 Leslie Street Trunk Sewer Expansion",
+            "Construction",
+            taxonomy.OTHER,
+        ),
+    ],
+)
+def test_true_non_trade_cases_stay_filtered(title, classification, expected):
+    result = taxonomy.classify(title, "", "", classification)
+    assert result.bucket == expected, title
+    assert result.trade is False, title
+
+
+def test_construction_classification_does_not_override_supply_suppression():
+    result = taxonomy.classify(
+        "Supply of Primary Clarifier Mechanisms Galt WWTP", "", "", "Construction"
+    )
+    assert result.bucket == taxonomy.OTHER
+    assert result.trade is False
+
+
+def test_construction_classification_only_counts_when_portal_supplies_it():
+    title = "New municipal operations depot building"
+    hinted = taxonomy.classify(title, "", "", "Construction")
+    plain = taxonomy.classify(title, "", "", "")
+    assert hinted.bucket == "gc_renovations"
+    assert hinted.trade is True
+    assert plain.bucket == taxonomy.OTHER
+    assert plain.trade is False
+
+
+def test_noisy_category_tree_cannot_force_non_trade():
+    result = taxonomy.classify(
+        "Vehicle Service Hoist Replacement",
+        "",
+        "Equipment Vending Equipment Food Services Equipment Heavy Equipment",
+        "Construction",
+    )
+    assert result.bucket == "mechanical_hvac"
+    assert "vending" not in result.matched
+
+
+def test_service_only_titles_stay_filtered_even_with_project_words():
+    for title in (
+        "Engineering Services for Proposed 1200MM Watermain on Bloor Street",
+        "Detailed Design and Engineering Services for Mount Albert Road",
+        "Contract Administration and Site Inspection Services for Tank Rehabilitation",
+        "Hydrogeological Technical Services for Municipal Groundwater Resources",
+    ):
+        result = taxonomy.classify(title)
+        assert result.bucket == taxonomy.OTHER, title
+        assert result.trade is False, title
+
+
+def test_additional_trade_work_in_zero_trade_portals_is_rescued():
+    assert (
+        taxonomy.classify("Demolition Services 340 King St East").bucket
+        == "gc_renovations"
+    )
+    assert (
+        taxonomy.classify("Catch Basin Cleaning", "", "Water and Sewer Catch Basin Cleaning")
+        .bucket
+        == "paving_sitework"
+    )
+    assert (
+        taxonomy.classify(
+            "Contractors for Yard Maintenance and Property Standards Services"
+        ).bucket
+        == "landscaping_snow"
+    )
+    assert (
+        taxonomy.classify(
+            "Tender for the Asbestos Abatement of Pipe Insulation at the Timmins "
+            "Water Filtration Plant"
+        ).bucket
+        == "gc_renovations"
+    )
+    assert (
+        taxonomy.classify(
+            "Tender for the Supply, Delivery, Install and Commissioning of One (1) "
+            "Compressor and One (1) Compressor Fill Station",
+            "",
+            "",
+            "Goods",
+        ).bucket
+        == "mechanical_hvac"
+    )
+    assert (
+        taxonomy.classify(
+            "Newport Street & Shoreline Protection",
+            "The City is seeking a qualified design-builder to complete the "
+            "detailed design and construction for the installation of shoreline "
+            "protection along the Lake Ontario shoreline.",
+            "Construction Parks, Trails & Landscape Roads, Bridge, Sidewalks",
+            "Services",
+        ).bucket
+        == "paving_sitework"
+    )
+
+
+@pytest.mark.parametrize(
+    "title,classification,expected",
+    [
+        (
+            "APN_Construction of Training Quarters Buildings 2 and 3, CFB Borden ON",
+            "Construction",
+            "gc_renovations",
+        ),
+        (
+            "MDB Joint Intelligence Training Centre, CFB Kingston",
+            "Construction",
+            "gc_renovations",
+        ),
+        (
+            "Georgetown Water Treatment Plant Laboratory and Administrative "
+            "Building Upgrades",
+            "Construction",
+            "mechanical_hvac",
+        ),
+        (
+            "YorkNet Fibre Network Splicing and Capital Upgrades",
+            "Construction",
+            "electrical",
+        ),
+    ],
+)
+def test_facility_names_do_not_trigger_service_filtering(title, classification, expected):
+    result = taxonomy.classify(title, "", "", classification)
+    assert result.bucket == expected, title
+    assert result.trade is True, title
+
+
+def test_pure_laboratory_and_network_tenders_stay_filtered():
+    lab = taxonomy.classify("Laboratory Equipment Supply")
+    assert lab.bucket == taxonomy.OTHER
+    assert lab.trade is False
+    network = taxonomy.classify("Managed Network Services")
+    assert network.bucket == taxonomy.OTHER
+    assert network.trade is False

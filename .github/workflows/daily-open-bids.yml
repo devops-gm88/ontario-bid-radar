@@ -32,6 +32,9 @@ jobs:
       - name: Fetch portal bids
         run: python radar.py fetch
 
+      - name: Reclassify stored bids
+        run: python radar.py reclassify
+
       - name: Export sanitized open bids
         run: python radar.py export-open-bids --out /tmp/open-bids.json --quiet
 

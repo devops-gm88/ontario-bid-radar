@@ -479,3 +479,136 @@ def test_custom_portal_registry_controls_counts(tmp_path):
             "cities": [{"slug": "oakville", "name": "Oakville", "count": 1}],
         }
     ]
+
+
+def test_radar_reclassify_updates_stale_buckets_without_network(tmp_path):
+    db = make_db(
+        tmp_path,
+        [
+            bid(
+                bid_id="hoist",
+                title="Vehicle Service Hoist Replacement",
+                bucket="other_non_trade",
+            ),
+            bid(
+                bid_id="consulting",
+                title="Consulting Services for Streetscape Design and Site Inspection",
+                bucket="paving_sitework",
+            ),
+        ],
+    )
+    conn = sqlite3.connect(db)
+    conn.execute(
+        "UPDATE bids SET classification = 'Construction',"
+        " categories = 'HVAC Plumbing' WHERE bid_id = 'hoist'"
+    )
+    conn.execute(
+        "UPDATE bids SET classification = 'Services' WHERE bid_id = 'consulting'"
+    )
+    conn.commit()
+    conn.close()
+
+    assert radar.main(["--db", str(db), "reclassify"]) == 0
+
+    conn = sqlite3.connect(db)
+    buckets = dict(conn.execute("SELECT bid_id, trade_bucket FROM bids").fetchall())
+    conn.close()
+    assert buckets["hoist"] == "mechanical_hvac"
+    assert buckets["consulting"] == "other_non_trade"
+
+
+def test_portals_metadata_carries_public_tender_portal_urls(tmp_path):
+    _, payload = run_export(tmp_path, [bid()])
+    portals = {portal["slug"]: portal for portal in payload["portals"]}
+    assert len(payload["portals"]) == 74
+    assert portals["oakville"]["url"] == "https://oakville.bidsandtenders.ca"
+    assert portals["barrie"]["url"] == "https://barrie.bidsandtenders.ca"
+    assert portals["toronto"]["url"].startswith("https://www.toronto.ca/")
+    assert portals["metrolinx"]["url"].startswith(
+        "https://www.metrolinx.merx.com/public/solicitations"
+    )
+    assert portals["canadabuys"]["url"] == (
+        "https://canadabuys.canada.ca/en/tender-opportunities"
+    )
+    for portal in payload["portals"]:
+        assert portal["url"].startswith("https://")
+        assert set(portal) == {"slug", "name", "region_key", "region", "url"}
+
+
+def test_filtered_by_portal_lists_open_non_trade_and_scrubs_contacts(tmp_path):
+    rows = [
+        bid(
+            bid_id="storage",
+            bucket="other_non_trade",
+            title="Enterprise Storage Refresh at 1234 Bronte Road",
+            bid_number="RFP-19-2026",
+            description="Contact Jane.doe@oakville.ca or 905-555-1234.",
+        ),
+        bid(
+            bid_id="supply",
+            bucket="other_non_trade",
+            title="Supply and Delivery of Industrial Hardware",
+            bid_number="RFQ-55-2026",
+            closing_at=stamp(NOW + timedelta(days=20)),
+        ),
+        bid(
+            bid_id="expired",
+            bucket="other_non_trade",
+            title="Expired non trade posting",
+            closing_at=stamp(NOW - timedelta(hours=1)),
+        ),
+        bid(
+            bid_id="closed",
+            bucket="other_non_trade",
+            title="Closed non trade posting",
+            status="Closed",
+        ),
+        bid(bid_id="trade", bucket="paving_sitework", title="Sidewalk rehabilitation"),
+    ]
+    db = make_db(tmp_path, rows)
+    conn = sqlite3.connect(db)
+    conn.execute(
+        "UPDATE bids SET classification = 'Goods', closing_text = 'Thu Jan 7, 2027'"
+        " WHERE bid_id = 'storage'"
+    )
+    conn.commit()
+    conn.close()
+    out = tmp_path / "open-bids.json"
+    openbids.export_open_bids(db, out, now=NOW)
+    payload = json.loads(out.read_text(encoding="utf-8"))
+
+    assert payload["filtered_total"] == 2
+    entries = payload["filtered_by_portal"]["oakville"]
+    assert [entry["bid_number"] for entry in entries] == [
+        "RFP-19-2026",
+        "RFQ-55-2026",
+    ]
+    first = entries[0]
+    assert set(first) == {
+        "bid_number",
+        "title",
+        "closing_at",
+        "closing_text",
+        "url",
+        "bid_type",
+        "classification",
+    }
+    assert first["classification"] == "Goods"
+    blob = json.dumps(payload)
+    assert "@" not in blob
+    assert "905-555-1234" not in blob
+    assert "1234 Bronte Road" not in blob
+    assert [entry["id"] for entry in payload["tenders"]] == ["oakville-trade"]
+
+
+def test_filtered_by_portal_keeps_main_tenders_to_trade_buckets(tmp_path):
+    _, payload = run_export(
+        tmp_path,
+        [
+            bid(bid_id="trade", bucket="electrical", title="Fire alarm replacement"),
+            bid(bid_id="other", bucket="other_non_trade", title="Consulting Services"),
+        ],
+    )
+    assert [tender["id"] for tender in payload["tenders"]] == ["oakville-trade"]
+    assert payload["filtered_total"] == 1
+    assert list(payload["filtered_by_portal"]) == ["oakville"]

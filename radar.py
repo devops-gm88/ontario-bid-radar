@@ -137,7 +137,10 @@ def cmd_fetch(args: argparse.Namespace) -> int:
                     new = changed = trade = filtered = 0
                     for bid in bids:
                         result = taxonomy.classify(
-                            bid.title, bid.description, bid.categories
+                            bid.title,
+                            bid.description,
+                            bid.categories,
+                            bid.classification,
                         )
                         bid.trade_bucket = result.bucket
                         bid.matched = result.matched
@@ -291,6 +294,34 @@ def cmd_digest(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_reclassify(args: argparse.Namespace) -> int:
+    """Re-run the current taxonomy over every stored row. No network access."""
+    db_path = Path(args.db)
+    with Store(db_path) as store:
+        rows = store.conn.execute(
+            "SELECT portal, bid_id, title, description, categories,"
+            " classification, trade_bucket FROM bids"
+        ).fetchall()
+        changed = 0
+        for row in rows:
+            result = taxonomy.classify(
+                row["title"],
+                row["description"],
+                row["categories"],
+                row["classification"],
+            )
+            if result.bucket == row["trade_bucket"]:
+                continue
+            store.conn.execute(
+                "UPDATE bids SET trade_bucket = ? WHERE portal = ? AND bid_id = ?",
+                (result.bucket, row["portal"], row["bid_id"]),
+            )
+            changed += 1
+        store.commit()
+    print(f"reclassified: {changed} of {len(rows)} rows changed bucket")
+    return 0
+
+
 def cmd_export_open_bids(args: argparse.Namespace) -> int:
     import export_open_bids
 
@@ -355,6 +386,12 @@ def build_parser() -> argparse.ArgumentParser:
     )
     digest.add_argument("--out", default=None, help="write Markdown to this file")
     digest.set_defaults(func=cmd_digest)
+
+    reclassify = sub.add_parser(
+        "reclassify",
+        help="re-run the current taxonomy over every stored bid and update buckets",
+    )
+    reclassify.set_defaults(func=cmd_reclassify)
 
     export = sub.add_parser(
         "export-open-bids",

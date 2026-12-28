@@ -185,12 +185,39 @@ def open_readonly(path: Path) -> sqlite3.Connection:
     return conn
 
 
+def public_portal_url(raw: object) -> str:
+    """Return the public tender portal URL from the registry without query data."""
+    text = str(raw or "").strip()
+    if not text:
+        return ""
+    try:
+        parts = urlsplit(text)
+    except ValueError:
+        return ""
+    host = (parts.hostname or "").lower()
+    if parts.scheme not in ("http", "https") or not host:
+        return ""
+    path = parts.path or ""
+    if "@" in path or " " in path:
+        return ""
+    if path == "/":
+        path = ""
+    return f"https://{host}{path}"
+
+
 def _text_fields(value: object, key: str = "") -> list[str]:
     """Yield every free text string, skipping link fields and numeric ids."""
     if isinstance(value, dict):
         found: list[str] = []
         for name, item in value.items():
-            if name in ("source_url", "portal_url", "id", "closing_at", "generated_at"):
+            if name in (
+                "source_url",
+                "portal_url",
+                "url",
+                "id",
+                "closing_at",
+                "generated_at",
+            ):
                 continue
             found.extend(_text_fields(item, name))
         return found
@@ -237,9 +264,12 @@ def load_portals(path: Path | str | None = None) -> tuple[dict[str, str], ...]:
             continue
         name = str(entry.get("name") or "").strip()
         url = str(entry.get("url") or "").strip()
+        public_url = public_portal_url(entry.get("portal_url") or url)
+        if not public_url:
+            public_url = public_portal_url(url)
         region_key = str(entry.get("region") or "").strip().lower()
         slug = portal_slug(name)
-        if not name or not url or not slug or slug in seen:
+        if not name or not url or not public_url or not slug or slug in seen:
             continue
         seen.add(slug)
         label = REGION_LABELS.get(
@@ -252,6 +282,7 @@ def load_portals(path: Path | str | None = None) -> tuple[dict[str, str], ...]:
                 "name": name,
                 "region_key": region_key,
                 "region": label,
+                "url": public_url,
             }
         )
     return tuple(portals)
@@ -356,6 +387,75 @@ def load_open_tenders(
     return tenders, dropped
 
 
+def build_portals(portals: tuple[dict[str, str], ...]) -> list[dict]:
+    """Build the public portal metadata list used by city hubs."""
+    return [
+        {
+            "slug": portal["slug"],
+            "name": portal["name"],
+            "region_key": portal["region_key"],
+            "region": portal["region"],
+            "url": portal["url"],
+        }
+        for portal in portals
+    ]
+
+
+def load_filtered_by_portal(
+    db_path: Path,
+    portals: tuple[dict[str, str], ...],
+    now: datetime,
+) -> tuple[dict[str, list[dict]], int]:
+    """Return open, non-expired non trade postings grouped by portal slug.
+
+    Every field is scrubbed with the same helpers as the main tender list. Rows
+    with an unsafe or missing link are dropped, so each entry still points at a
+    public portal page.
+    """
+    now_stamp = utc_stamp(now)
+    conn = open_readonly(db_path)
+    try:
+        rows = conn.execute(
+            "SELECT portal, bid_id, bid_number, title, status, closing_at,"
+            " closing_text, url, bid_type, classification FROM bids"
+            " WHERE trade_bucket = 'other_non_trade'"
+            " AND lower(status) LIKE 'open%'"
+            " AND closing_at IS NOT NULL AND closing_at >= ?"
+            " ORDER BY closing_at ASC, portal ASC, title ASC",
+            (now_stamp,),
+        ).fetchall()
+    finally:
+        conn.close()
+
+    lookup = _portal_lookup(portals)
+    grouped: dict[str, list[dict]] = {}
+    dropped = 0
+    for row in rows:
+        portal = lookup.get(str(row["portal"]).strip().lower())
+        if portal is None:
+            dropped += 1
+            continue
+        closing = parse_stamp(row["closing_at"])
+        if closing is None or closing < now:
+            continue
+        source = clean_url(row["url"])
+        if not source:
+            dropped += 1
+            continue
+        entry = {
+            "bid_number": clean_text(row["bid_number"], limit=40),
+            "title": clean_text(row["title"], limit=140)
+            or f"{portal['name']} posting",
+            "closing_at": utc_stamp(closing),
+            "closing_text": clean_text(row["closing_text"], limit=120),
+            "url": source,
+            "bid_type": clean_text(row["bid_type"], limit=48),
+            "classification": clean_text(row["classification"], limit=48),
+        }
+        grouped.setdefault(portal["slug"], []).append(entry)
+    return grouped, dropped
+
+
 def build_regions(
     portals: tuple[dict[str, str], ...], tenders: list[dict]
 ) -> list[dict]:
@@ -424,12 +524,14 @@ def export_open_bids(
     tenders, dropped = load_open_tenders(
         db_path, portals, moment, lag_days=lag_days, max_days=max_days
     )
+    filtered, filtered_dropped = load_filtered_by_portal(db_path, portals, moment)
     regions = build_regions(portals, tenders)
     municipal_portal_count = sum(
         1
         for portal in portals
         if portal["region_key"] not in NON_MUNICIPAL_REGION_KEYS
     )
+    filtered_total = sum(len(items) for items in filtered.values())
     payload = {
         "generated_at": utc_stamp(moment),
         "lag_days": lag_days,
@@ -438,18 +540,22 @@ def export_open_bids(
         "municipal_portal_count": municipal_portal_count,
         "region_count": len(regions),
         "total": len(tenders),
+        "filtered_total": filtered_total,
         "regions": regions,
         "buckets": build_buckets(tenders),
         "tenders": tenders,
+        "portals": build_portals(portals),
+        "filtered_by_portal": filtered,
     }
     out_path.parent.mkdir(parents=True, exist_ok=True)
     write_json(out_path, payload)
     return {
         "out": str(out_path),
         "tenders": len(tenders),
+        "filtered": filtered_total,
         "portals": len(portals),
         "regions": len(regions),
-        "dropped": dropped,
+        "dropped": dropped + filtered_dropped,
         "generated_at": payload["generated_at"],
     }
 
@@ -465,6 +571,7 @@ def parse_now(value: str | None) -> datetime:
 
 def print_summary(result: dict, lag_days: int, max_days: int) -> None:
     print(f"export_open_bids: {result['tenders']} open trade tenders")
+    print(f"  filtered   {result.get('filtered', 0)} open non trade postings")
     print(f"  out        {result['out']}")
     print(f"  portals    {result['portals']} enabled across {result['regions']} regions")
     print(f"  lag_days   {lag_days}")
